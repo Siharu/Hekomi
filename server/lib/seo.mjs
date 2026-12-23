@@ -48,7 +48,7 @@ export function getPublicOrigin(req) {
 }
 
 function resolveOgImage(rawUrl, origin) {
-  if (!rawUrl) return `${origin}/hekomi-social.svg`;
+  if (!rawUrl) return `${origin}/hekomi-og.png`;
   if (rawUrl.startsWith('/')) return `${origin}${rawUrl}`;
   if (rawUrl.includes('uploads.mangadex.org') || rawUrl.includes('mangadex.network')) {
     return `${origin}/api/img?url=${encodeURIComponent(rawUrl)}`;
@@ -58,15 +58,15 @@ function resolveOgImage(rawUrl, origin) {
 
 export function buildPageSeo(url, store, origin = DEFAULT_ORIGIN) {
   const pathname = url.pathname || '/';
-  const defaultImage = `${origin}/hekomi-social.svg`;
+  const defaultImage = `${origin}/hekomi-og.png`;
 
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: SITE_NAME,
-    alternateName: 'へこみ',
+    alternateName: ['Hekomi Anime', 'へこみ'],
     url: `${origin}/`,
-    description: 'Discover anime and manga, track your lists with MyAnimeList, browse past and upcoming seasons, follow the weekly broadcast calendar, and read official MangaDex chapters.',
+    description: 'Hekomi is an independent anime and manga tracker, seasonal anime guide, weekly JST airing calendar, and legal MangaDex reader.',
     inLanguage: 'en',
     potentialAction: {
       '@type': 'SearchAction',
@@ -84,8 +84,85 @@ export function buildPageSeo(url, store, origin = DEFAULT_ORIGIN) {
     name: SITE_NAME,
     url: `${origin}/`,
     logo: `${origin}/icon.svg`,
+    image: defaultImage,
     sameAs: ['https://github.com/Siharu/Hekomi'],
   };
+
+  // ── Clean Seasonal SEO Landing Pages (/season/winter-2027, /season/fall-2026) ──
+  const seasonMatch = pathname.match(/^\/season\/(winter|spring|summer|fall)-(\d{4})$/i);
+  if (seasonMatch) {
+    const season = seasonMatch[1].toUpperCase();
+    const year = Number(seasonMatch[2]);
+    const label = formatSeasonName(season, year);
+    const list = store.queryCatalog({ type: 'anime', season, year, sort: 'popular', limit: 24 });
+    const title = `${label} Anime Lineup, Schedule & Top Shows | ${SITE_NAME}`;
+    const description = `Explore ${list.total} ${label} anime series on Hekomi — ratings, studios, synopses, airing schedules, and MyAnimeList tracking.`;
+    const canonical = `${origin}/season/${season.toLowerCase()}-${year}`;
+    const itemList = {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: `${label} Anime Lineup`,
+      numberOfItems: list.items.length,
+      itemListElement: list.items.slice(0, 15).map((a, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: a.title,
+        url: `${origin}/anime/${a.id}-${a.slug}`,
+      })),
+    };
+    const links = list.items.map((a) => `<li><a href="/anime/${a.id}-${escapeHtml(a.slug)}">${escapeHtml(a.title)}</a></li>`).join('');
+    return {
+      status: 200,
+      title,
+      description,
+      canonical,
+      robots: 'index, follow, max-image-preview:large',
+      ogType: 'website',
+      ogImage: defaultImage,
+      ogImageAlt: `${label} anime lineup on Hekomi`,
+      jsonLd: [itemList, websiteSchema],
+      bodyHtml: `<main><h1>${escapeHtml(label)} Anime Lineup</h1><p>${escapeHtml(description)}</p><ul>${links}</ul></main>`,
+    };
+  }
+
+  // ── Clean Genre SEO Landing Pages (/genre/fantasy, /genre/action) ──
+  const genreMatch = pathname.match(/^\/genre\/([a-z0-9-]+)$/i);
+  if (genreMatch) {
+    const slug = genreMatch[1].toLowerCase();
+    const matchedGenre = (store.meta?.genres?.anime || []).find(
+      (g) => g.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug,
+    );
+    const label = matchedGenre || slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    const list = store.queryCatalog({ type: 'anime', genre: label, sort: 'score', limit: 24 });
+    const title = `Best ${label} Anime to Watch — Top Rated & Popular | ${SITE_NAME}`;
+    const description = `Browse ${list.total} top-rated and popular ${label} anime series on Hekomi with scores, synopses, studios, and watchlist tracking.`;
+    const canonical = `${origin}/genre/${slug}`;
+    const itemList = {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: `Best ${label} Anime`,
+      numberOfItems: list.items.length,
+      itemListElement: list.items.slice(0, 15).map((a, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: a.title,
+        url: `${origin}/anime/${a.id}-${a.slug}`,
+      })),
+    };
+    const links = list.items.map((a) => `<li><a href="/anime/${a.id}-${escapeHtml(a.slug)}">${escapeHtml(a.title)}</a></li>`).join('');
+    return {
+      status: 200,
+      title,
+      description,
+      canonical,
+      robots: 'index, follow, max-image-preview:large',
+      ogType: 'website',
+      ogImage: defaultImage,
+      ogImageAlt: `Best ${label} anime on Hekomi`,
+      jsonLd: [itemList, websiteSchema],
+      bodyHtml: `<main><h1>Best ${escapeHtml(label)} Anime</h1><p>${escapeHtml(description)}</p><ul>${links}</ul></main>`,
+    };
+  }
 
   // ── 1. Anime Detail Page (/anime/:idSlug or /series/anime/:idSlug) ──
   const animeMatch = pathname.match(/^\/(?:series\/)?anime\/(\d+)(?:-[^/]*)?$/);
@@ -371,8 +448,8 @@ export function buildPageSeo(url, store, origin = DEFAULT_ORIGIN) {
 
   // ── 6. Home Page (/) ──
   const home = store.getHomeData();
-  const homeTitle = `${SITE_NAME} — Anime & Manga Discovery, Seasons, Schedule & Tracker`;
-  const homeDesc = `Discover ${store.meta.counts.totalAnimeSearchable.toLocaleString()}+ anime and ${store.meta.counts.manga}+ manga, browse past, current, and future seasons, track your MyAnimeList shelf, and check the weekly JST airing calendar.`;
+  const homeTitle = `${SITE_NAME}: Anime & Manga Tracker, Seasonal Lineup & Airing Calendar`;
+  const homeDesc = `Hekomi is an independent anime and manga discovery tracker with ${store.meta.counts.totalAnimeSearchable.toLocaleString()}+ anime, ${store.meta.counts.manga}+ manga, past/current/future seasonal lineups, weekly JST airing calendar, and MyAnimeList sync.`;
 
   const topLinks = [
     ...(home.spotlight || []).slice(0, 6).map((a) => `<li><a href="/anime/${a.id}-${escapeHtml(a.slug)}">${escapeHtml(a.title)}</a></li>`),
@@ -389,7 +466,7 @@ export function buildPageSeo(url, store, origin = DEFAULT_ORIGIN) {
     ogImage: defaultImage,
     ogImageAlt: 'Hekomi anime and manga discovery, tracking, schedule, and reading workspace',
     jsonLd: [websiteSchema, orgSchema],
-    bodyHtml: `<main><h1>Hekomi — Anime &amp; Manga After Hours</h1><p>${escapeHtml(homeDesc)}</p><nav aria-label="Featured catalog"><a href="/discover">Discover</a> · <a href="/calendar">Weekly Calendar</a> · <a href="/library">Library</a><ul>${topLinks}</ul></nav></main>`,
+    bodyHtml: `<main><h1>Hekomi — Anime &amp; Manga Tracker, Seasonal Lineup &amp; Airing Calendar</h1><p>${escapeHtml(homeDesc)}</p><nav aria-label="Featured catalog"><a href="/discover">Discover</a> · <a href="/season/fall-2026">Fall 2026 Anime</a> · <a href="/season/winter-2027">Winter 2027 Anime</a> · <a href="/genre/action">Action Anime</a> · <a href="/genre/fantasy">Fantasy Anime</a> · <a href="/genre/romance">Romance Anime</a> · <a href="/calendar">Weekly Calendar</a> · <a href="/library">Library</a><ul>${topLinks}</ul></nav></main>`,
   };
 }
 
@@ -400,7 +477,10 @@ export function renderSeoHtml(templateHtml, seo) {
 
   const seoHeadBlock = [
     `<title>${escapeHtml(seo.title)}</title>`,
+    `<meta name="application-name" content="${SITE_NAME}" />`,
+    `<meta name="apple-mobile-web-app-title" content="${SITE_NAME}" />`,
     `<meta name="description" content="${escapeHtml(seo.description)}" />`,
+    `<meta name="keywords" content="Hekomi, Hekomi anime, anime tracker, manga tracker, MyAnimeList tracker, seasonal anime 2026, Winter 2027 anime, weekly anime airing schedule, MangaDex reader" />`,
     `<meta name="robots" content="${escapeHtml(seo.robots)}" />`,
     `<link rel="canonical" href="${escapeHtml(seo.canonical)}" />`,
     `<link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />`,
@@ -443,19 +523,28 @@ export function buildSitemapXml(store, origin = DEFAULT_ORIGIN) {
   const entries = [
     { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
     { loc: `${origin}/discover`, changefreq: 'daily', priority: '0.9' },
-    { loc: `${origin}/discover?type=manga`, changefreq: 'weekly', priority: '0.85' },
     { loc: `${origin}/calendar`, changefreq: 'daily', priority: '0.9' },
   ];
 
-  // Add past, current, and future seasonal landing pages
+  // Clean past, current, and future seasonal SEO landing pages
   const seasonList = [
-    ...(store.meta?.seasons?.past || []).slice(0, 2),
+    ...(store.meta?.seasons?.past || []).slice(0, 3),
     ...(store.meta?.seasons?.current ? [store.meta.seasons.current] : []),
     ...(store.meta?.seasons?.future || []).slice(0, 2),
   ];
   for (const s of seasonList) {
     entries.push({
-      loc: `${origin}/discover?season=${encodeURIComponent(s.season)}&year=${encodeURIComponent(s.year)}`,
+      loc: `${origin}/season/${String(s.season).toLowerCase()}-${s.year}`,
+      changefreq: 'weekly',
+      priority: '0.85',
+    });
+  }
+
+  // Clean genre landing pages
+  for (const g of ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Mystery', 'Romance', 'Sci-Fi', 'Slice of Life', 'Supernatural']) {
+    const slug = g.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    entries.push({
+      loc: `${origin}/genre/${slug}`,
       changefreq: 'weekly',
       priority: '0.8',
     });

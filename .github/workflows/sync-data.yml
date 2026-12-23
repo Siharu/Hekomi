@@ -21,12 +21,14 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Refresh Hekomi self-owned data snapshot
-        run: node scripts/sync-data.mjs
+      - name: Refresh Hekomi self-owned data snapshot & static sitemap
+        run: |
+          node scripts/sync-data.mjs
+          node scripts/build-sitemap.mjs
 
       - name: Commit updated snapshot
         run: |
-          git add data/
+          git add data/ public/sitemap.xml public/robots.txt
           if git diff --cached --quiet; then
             echo "Snapshot is already up to date."
             exit 0

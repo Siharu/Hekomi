@@ -18,6 +18,8 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/discover" element={<DiscoverPage />} />
+            <Route path="/season/:seasonYear" element={<DiscoverPage />} />
+            <Route path="/genre/:genreSlug" element={<DiscoverPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/library" element={<LibraryPage initialTab="anime" />} />
             {/* Legacy URL compatibility routes */}

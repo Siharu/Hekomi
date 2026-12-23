@@ -26,8 +26,8 @@ export default function HomePage() {
   const { getEntry, upsertLibraryItem, notify } = useApp();
 
   usePageSeo({
-    title: 'Hekomi — Anime & Manga Discovery, Seasons, Schedule & Tracker',
-    description: 'Discover anime and manga, browse past, current, and future seasons, track your MyAnimeList shelf, and check the weekly JST airing calendar.',
+    title: 'Hekomi: Anime & Manga Tracker, Seasonal Lineup & Airing Calendar',
+    description: 'Hekomi is an independent anime and manga discovery tracker with seasonal lineups (past, current, and future), weekly JST airing calendar, MyAnimeList sync, and official MangaDex reading.',
     canonicalPath: '/',
     robots: 'index, follow, max-image-preview:large',
   });
@@ -267,7 +267,7 @@ export default function HomePage() {
               </button>
             </div>
             <Link
-              to={`/discover?type=anime&season=${encodeURIComponent(activeSeason.season)}&year=${encodeURIComponent(activeSeason.year)}`}
+              to={`/season/${String(activeSeason.season || 'fall').toLowerCase()}-${activeSeason.year || 2026}`}
               className="btn btn-sm"
             >
               View full season <ArrowRight size={13} />

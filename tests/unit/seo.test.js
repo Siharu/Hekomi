@@ -26,16 +26,34 @@ afterAll(async () => {
 });
 
 describe('Server-side SEO, structured data, sitemap, and robots', () => {
-  it('injects WebSite + SearchAction JSON-LD and canonical URL on homepage', async () => {
+  it('injects WebSite + SearchAction JSON-LD, PNG OG image, and application-name on homepage', async () => {
     const r = await fetch(`${baseUrl}/`);
     expect(r.status).toBe(200);
     const html = await r.text();
-    expect(html).toContain('<title>Hekomi — Anime &amp; Manga Discovery');
+    expect(html).toContain('<title>Hekomi: Anime &amp; Manga Tracker');
+    expect(html).toContain('name="application-name" content="Hekomi"');
+    expect(html).toContain('/hekomi-og.png');
     expect(html).toContain('rel="canonical"');
     expect(html).toContain('"@type":"WebSite"');
     expect(html).toContain('"@type":"SearchAction"');
     expect(html).toContain('"@type":"Organization"');
     expect(html).toContain('ssr-seo-fallback');
+  });
+
+  it('serves clean /season/:seasonYear and /genre/:slug SEO landing pages with ItemList JSON-LD', async () => {
+    const seasonRes = await fetch(`${baseUrl}/season/winter-2027`);
+    expect(seasonRes.status).toBe(200);
+    const seasonHtml = await seasonRes.text();
+    expect(seasonHtml).toContain('Winter 2027 Anime Lineup');
+    expect(seasonHtml).toContain('"@type":"ItemList"');
+    expect(seasonHtml).toContain('/season/winter-2027');
+
+    const genreRes = await fetch(`${baseUrl}/genre/fantasy`);
+    expect(genreRes.status).toBe(200);
+    const genreHtml = await genreRes.text();
+    expect(genreHtml).toContain('Best Fantasy Anime');
+    expect(genreHtml).toContain('"@type":"ItemList"');
+    expect(genreHtml).toContain('/genre/fantasy');
   });
 
   it('injects TVSeries JSON-LD, cover og:image, and canonical URL for anime detail pages', async () => {
@@ -75,7 +93,7 @@ describe('Server-side SEO, structured data, sitemap, and robots', () => {
     expect(await r.text()).toContain('content="noindex, follow"');
   });
 
-  it('generates a comprehensive sitemap.xml with >700 URLs and clean robots.txt', async () => {
+  it('generates a comprehensive sitemap.xml with >700 URLs, clean /season & /genre URLs, and clean robots.txt', async () => {
     const smRes = await fetch(`${baseUrl}/sitemap.xml`);
     expect(smRes.status).toBe(200);
     const xml = await smRes.text();
@@ -83,6 +101,8 @@ describe('Server-side SEO, structured data, sitemap, and robots', () => {
     expect(urlCount).toBeGreaterThan(700);
     expect(xml).toContain('<lastmod>');
     expect(xml).toContain('/calendar</loc>');
+    expect(xml).toContain('/season/winter-2027</loc>');
+    expect(xml).toContain('/genre/fantasy</loc>');
     expect(xml).toContain('/anime/154587-');
 
     const robRes = await fetch(`${baseUrl}/robots.txt`);

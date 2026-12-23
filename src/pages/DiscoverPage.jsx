@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { RotateCcw, Search } from 'lucide-react';
 import { apiJson, formatSeason } from '../lib/api.js';
 import { usePageSeo } from '../lib/usePageSeo.js';
@@ -19,21 +19,45 @@ const MANGA_STATUSES = [
   { value: 'HIATUS', label: 'Hiatus' },
 ];
 
+function slugifyGenre(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 export default function DiscoverPage() {
+  const { seasonYear, genreSlug } = useParams();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [meta, setMeta] = useState(null);
   const [result, setResult] = useState({ items: [], total: 0, page: 1, totalPages: 1 });
   const [loading, setLoading] = useState(true);
 
+  const parsedSeasonMatch = seasonYear ? String(seasonYear).match(/^(winter|spring|summer|fall)-(\d{4})$/i) : null;
+  const routeSeason = parsedSeasonMatch ? parsedSeasonMatch[1].toUpperCase() : '';
+  const routeYear = parsedSeasonMatch ? parsedSeasonMatch[2] : '';
+
+  const matchedGenreFromRoute = genreSlug
+    ? (meta?.genres?.anime || []).find((g) => slugifyGenre(g) === genreSlug.toLowerCase()) ||
+      genreSlug
+        .toLowerCase()
+        .replace(/-/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase())
+    : '';
+
   const type = params.get('type') || 'anime';
   const q = params.get('q') || '';
-  const genre = params.get('genre') || '';
-  const season = params.get('season') || '';
-  const year = params.get('year') || '';
+  const genre = params.get('genre') || matchedGenreFromRoute;
+  const season = params.get('season') || routeSeason;
+  const year = params.get('year') || routeYear;
   const format = params.get('format') || '';
   const status = params.get('status') || '';
-  const sort = params.get('sort') || 'popular';
+  const sort = params.get('sort') || (genreSlug && !params.get('sort') ? 'score' : 'popular');
   const page = Number(params.get('page') || 1);
+
+  const isSeasonLanding = Boolean(routeSeason && routeYear && !q && !params.get('genre'));
+  const isGenreLanding = Boolean(genreSlug && !q && !params.get('season') && !params.get('year'));
 
   const seoLabel = [season || year ? formatSeason(season, year) : '', genre, type === 'manga' ? 'Manga & Manhwa' : 'Anime']
     .filter(Boolean)
@@ -44,10 +68,30 @@ export default function DiscoverPage() {
   if (season) canonQs.set('season', season);
   if (year) canonQs.set('year', year);
 
+  const canonicalPath = isSeasonLanding
+    ? `/season/${routeSeason.toLowerCase()}-${routeYear}`
+    : isGenreLanding
+      ? `/genre/${genreSlug.toLowerCase()}`
+      : `/discover${canonQs.toString() ? `?${canonQs}` : ''}`;
+
+  const pageTitle = q
+    ? `Search "${q}" — Anime & Manga | Hekomi`
+    : isSeasonLanding
+      ? `${formatSeason(routeSeason, routeYear)} Anime Lineup, Schedule & Top Shows | Hekomi`
+      : isGenreLanding
+        ? `Best ${matchedGenreFromRoute} Anime to Watch — Top Rated & Popular | Hekomi`
+        : `${seoLabel} Catalog — Discover & Filter | Hekomi`;
+
+  const pageDescription = isSeasonLanding
+    ? `Explore ${formatSeason(routeSeason, routeYear)} anime series on Hekomi — ratings, studios, synopses, airing schedules, and MyAnimeList tracking.`
+    : isGenreLanding
+      ? `Browse top-rated and popular ${matchedGenreFromRoute} anime series on Hekomi with scores, synopses, studios, and watchlist tracking.`
+      : `Browse and filter ${seoLabel.toLowerCase()} across past, current, and future seasons on Hekomi.`;
+
   usePageSeo({
-    title: q ? `Search "${q}" — Anime & Manga | Hekomi` : `${seoLabel} Catalog — Discover & Filter | Hekomi`,
-    description: `Browse and filter ${seoLabel.toLowerCase()} across past, current, and future seasons on Hekomi.`,
-    canonicalPath: `/discover${canonQs.toString() ? `?${canonQs}` : ''}`,
+    title: pageTitle,
+    description: pageDescription,
+    canonicalPath,
     robots: q ? 'noindex, follow' : 'index, follow, max-image-preview:large',
   });
 
@@ -101,31 +145,56 @@ export default function DiscoverPage() {
     };
   }, [type, q, genre, season, year, format, status, sort, page]);
 
-  function updateParam(key, value) {
+  function buildEffectiveParams() {
     const next = new URLSearchParams(params);
+    if (routeSeason && !next.has('season')) next.set('season', routeSeason);
+    if (routeYear && !next.has('year')) next.set('year', routeYear);
+    if (matchedGenreFromRoute && !next.has('genre')) next.set('genre', matchedGenreFromRoute);
+    return next;
+  }
+
+  function updateParam(key, value) {
+    const next = buildEffectiveParams();
     if (value) next.set(key, value);
     else next.delete(key);
     if (key !== 'page') next.delete('page');
-    setParams(next, { replace: true });
+    if (seasonYear || genreSlug) {
+      const qs = next.toString();
+      navigate(`/discover${qs ? `?${qs}` : ''}`, { replace: true });
+    } else {
+      setParams(next, { replace: true });
+    }
   }
 
   function applyQuickSeason(s, y) {
-    const next = new URLSearchParams(params);
-    next.set('type', 'anime');
     if (season === s && String(year) === String(y)) {
+      const next = buildEffectiveParams();
       next.delete('season');
       next.delete('year');
-    } else {
-      next.set('season', s);
-      next.set('year', String(y));
+      next.delete('page');
+      const qs = next.toString();
+      navigate(`/discover${qs ? `?${qs}` : ''}`, { replace: true });
+      return;
     }
+    if (!q && !genre && !format && !status && sort === 'popular') {
+      navigate(`/season/${s.toLowerCase()}-${y}`);
+      return;
+    }
+    const next = buildEffectiveParams();
+    next.set('type', 'anime');
+    next.set('season', s);
+    next.set('year', String(y));
     next.delete('page');
-    setParams(next, { replace: true });
+    navigate(`/discover?${next.toString()}`, { replace: true });
   }
 
   function resetAll() {
     setInputValue('');
-    setParams({ type }, { replace: true });
+    if (seasonYear || genreSlug) {
+      navigate(type !== 'anime' ? `/discover?type=${type}` : '/discover', { replace: true });
+    } else {
+      setParams({ type }, { replace: true });
+    }
   }
 
   const genres = type === 'manga' ? meta?.genres?.manga || [] : meta?.genres?.anime || [];
@@ -142,11 +211,23 @@ export default function DiscoverPage() {
       ]
     : [];
 
+  const headingEyebrow = isSeasonLanding
+    ? `Seasonal Lineup · ${formatSeason(routeSeason, routeYear)}`
+    : isGenreLanding
+      ? `Genre Guide · ${matchedGenreFromRoute}`
+      : 'Catalog Index';
+
+  const headingText = isSeasonLanding
+    ? `${formatSeason(routeSeason, routeYear)} Anime Lineup`
+    : isGenreLanding
+      ? `Best ${matchedGenreFromRoute} Anime`
+      : 'Discover anime & manga';
+
   return (
     <div>
       <div className="discover-hero">
-        <span className="eyebrow">Catalog Index</span>
-        <h1>Discover anime &amp; manga</h1>
+        <span className="eyebrow">{headingEyebrow}</span>
+        <h1>{headingText}</h1>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 10 }}>
           <div className="segmented" role="tablist" aria-label="Media type">
             {[
@@ -164,7 +245,7 @@ export default function DiscoverPage() {
                   const next = new URLSearchParams();
                   next.set('type', tab.id);
                   if (q) next.set('q', q);
-                  setParams(next, { replace: true });
+                  navigate(`/discover?${next.toString()}`, { replace: true });
                 }}
               >
                 {tab.label}

@@ -1,11 +1,11 @@
-/* Modular Pixel Hekomi-chan Stage & Studio Styles */
+/* 2D VTuber Hekomi-chan Stage, Live2D-style Rig & Studio Styles */
 
 #hekomiCompanion {
   position: fixed;
   left: 0;
   top: 0;
-  width: 156px;
-  height: 196px;
+  width: var(--hk-w, 170px);
+  height: var(--hk-h, 226px);
   z-index: 66;
   pointer-events: none;
   will-change: transform;
@@ -13,60 +13,165 @@
   -webkit-user-select: none;
 }
 
-#hekomiCompanion canvas.hekomi-canvas {
+#hekomiCompanion.size-compact {
+  --hk-w: 136px;
+  --hk-h: 184px;
+}
+
+#hekomiCompanion.size-large {
+  --hk-w: 204px;
+  --hk-h: 268px;
+}
+
+#hekomiCompanion.is-sleeping {
+  width: calc(var(--hk-w, 170px) * 1.18);
+  height: calc(var(--hk-h, 226px) * 0.72);
+}
+
+/* Interactive VTuber Rig Container */
+.hekomi-rig-btn {
   position: absolute;
-  left: 6px;
-  top: 2px;
-  width: 144px;
-  height: 192px;
-  display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  inset: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
   cursor: grab;
   pointer-events: auto;
-  transform-origin: 50% 60%;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.42));
   touch-action: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  outline: none;
+  transform-style: preserve-3d;
 }
 
-#hekomiCompanion.is-dragging canvas.hekomi-canvas {
+.hekomi-rig-btn:focus {
+  outline: none;
+}
+
+.hekomi-rig-btn:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 4px;
+  border-radius: var(--radius-md);
+}
+
+#hekomiCompanion.is-dragging .hekomi-rig-btn {
   cursor: grabbing;
-  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55));
 }
 
-#hekomiCompanion.face-left canvas.hekomi-canvas {
+.hekomi-rig-motion {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform-origin: 50% 94%;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* Soft Live2D breathing when idle */
+#hekomiCompanion.mood-idle .hekomi-rig-motion,
+#hekomiCompanion.mood-read .hekomi-rig-motion {
+  animation: vtuberBreathe 3.8s ease-in-out infinite;
+}
+
+#hekomiCompanion.mood-sleep .hekomi-rig-motion {
+  animation: vtuberSleepBreathe 4.4s ease-in-out infinite;
+}
+
+#hekomiCompanion.is-walking .hekomi-rig-motion {
+  animation: vtuberWalk 0.56s ease-in-out infinite;
+}
+
+#hekomiCompanion.is-hopping .hekomi-rig-motion {
+  animation: vtuberHop 0.46s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#hekomiCompanion.mood-pout .hekomi-rig-motion {
+  animation: vtuberPoutShake 0.42s ease-in-out;
+}
+
+#hekomiCompanion.mood-headpat .hekomi-rig-motion {
+  animation: vtuberHeadpat 0.85s ease-in-out infinite;
+}
+
+.hekomi-sprite-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.42));
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+}
+
+#hekomiCompanion.is-sleeping .hekomi-sprite-img {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+}
+
+#hekomiCompanion.face-left .hekomi-sprite-img {
   transform: scaleX(-1);
 }
 
-#hekomiCompanion.is-sleeping canvas.hekomi-canvas {
-  left: 22px;
-  top: 44px;
-  width: 96px;
-  height: 128px;
-  transform: rotate(90deg);
+#hekomiCompanion.is-dragging .hekomi-sprite-img {
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.54));
 }
 
-/* Crisp Editorial Speech Bubble */
+/* Floating VTuber Emote Particle */
+.hekomi-emote {
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  font-size: 20px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 9;
+  animation: vtuberEmoteRise 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+
+.hekomi-zzz {
+  position: absolute;
+  right: 12px;
+  top: -6px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: var(--violet);
+  pointer-events: none;
+  z-index: 9;
+  animation: vtuberZzz 2.4s ease-in-out infinite;
+}
+
+/* Speech Bubble */
 #hekomiCompanion .hekomi-bubble {
   position: absolute;
   right: 4px;
   left: auto;
-  bottom: calc(100% - 4px);
+  bottom: calc(100% + 4px);
   transform: translateY(5px);
   width: max-content;
-  max-width: 224px;
+  max-width: 230px;
   padding: 9px 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line-strong);
   background: var(--surface);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease, transform 0.18s var(--ease);
   display: flex;
   flex-direction: column;
   gap: 4px;
-  z-index: 8;
+  z-index: 10;
 }
 
 #hekomiCompanion.bubble-right .hekomi-bubble {
@@ -107,97 +212,32 @@
   text-underline-offset: 2px;
 }
 
-/* Pixel Cozy Bed Prop */
-#hekomiCompanion .hekomi-bed {
-  position: absolute;
-  left: 10px;
-  bottom: 14px;
-  width: 136px;
-  height: 38px;
-  opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 0.25s ease, transform 0.25s ease;
-  pointer-events: none;
-  z-index: 1;
-}
-
-#hekomiCompanion.is-sleeping .hekomi-bed {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.hekomi-bed-mattress {
-  position: absolute;
-  inset: 12px 4px 0;
-  border-radius: 3px;
-  border: 2px solid #2b233d;
-  background: #e5dff0;
-}
-
-.hekomi-bed-pillow {
-  position: absolute;
-  right: 10px;
-  top: 5px;
-  width: 32px;
-  height: 14px;
-  border-radius: 3px;
-  border: 2px solid #7d7399;
-  background: #fff9f5;
-}
-
-.hekomi-bed-blanket {
-  position: absolute;
-  left: 10px;
-  bottom: 2px;
-  width: 84px;
-  height: 20px;
-  border-radius: 3px;
-  border: 2px solid #235249;
-  background: #5ba395;
-  z-index: 4;
-}
-
-#hekomiCompanion .hekomi-zzz {
-  position: absolute;
-  right: 14px;
-  top: 44px;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: var(--violet);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 6;
-}
-
-#hekomiCompanion.is-sleeping .hekomi-zzz {
-  opacity: 1;
-  animation: hekomiFloatZ 2s steps(4, end) infinite;
-}
-
-@keyframes hekomiFloatZ {
-  0%, 100% { transform: translateY(3px); opacity: 0.55; }
-  50% { transform: translateY(-6px); opacity: 1; }
-}
-
 /* Compact Companion Action Strip */
 .hekomi-controls {
   position: absolute;
-  right: -6px;
-  top: 54px;
+  right: -10px;
+  bottom: 10px;
   display: flex;
   flex-direction: column;
   gap: 5px;
-  z-index: 7;
+  z-index: 11;
   pointer-events: auto;
-  opacity: 0.72;
-  transition: opacity 0.16s ease;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
 #hekomiCompanion:hover .hekomi-controls,
-.hekomi-controls:focus-within {
+#hekomiCompanion:focus-within .hekomi-controls {
   opacity: 1;
+  transform: translateX(0);
+}
+
+@media (hover: none), (max-width: 760px) {
+  .hekomi-controls {
+    opacity: 0.88;
+    transform: translateX(0);
+  }
 }
 
 .hekomi-ctrl-btn {
@@ -209,12 +249,13 @@
   color: var(--text-2);
   display: grid;
   place-items: center;
-  transition: border-color 0.14s ease, color 0.14s ease;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
 }
 
 .hekomi-ctrl-btn:hover {
   border-color: var(--text);
   color: var(--text);
+  background: var(--surface-2);
 }
 
 .hekomi-summon-pill {
@@ -232,10 +273,10 @@
   color: var(--text);
   font-size: 12.5px;
   font-weight: 600;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
 }
 
-/* ── Modular Pixel Studio Modal ──────────────────────────────────── */
+/* ── VTuber Companion Studio Modal ───────────────────────────────── */
 .hekomi-studio-backdrop {
   position: fixed;
   inset: 0;
@@ -243,14 +284,14 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(8, 9, 14, 0.72);
+  background: rgba(8, 9, 14, 0.74);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
 
 .hekomi-studio {
-  width: min(760px, 100%);
-  max-height: min(640px, calc(100dvh - 32px));
+  width: min(740px, 100%);
+  max-height: min(620px, calc(100dvh - 32px));
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-md);
@@ -265,7 +306,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
+  padding: 15px 20px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -276,7 +317,7 @@
 
 .hekomi-studio-body {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: 260px minmax(0, 1fr);
   min-height: 0;
   flex: 1;
 }
@@ -291,49 +332,36 @@
   gap: 12px;
 }
 
-.hekomi-stage-canvas-box {
-  width: 204px;
-  height: 230px;
+.hekomi-stage-preview {
+  width: 218px;
+  height: 270px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
-  background:
-    linear-gradient(45deg, var(--surface) 25%, transparent 25%) -8px 0/16px 16px,
-    linear-gradient(-45deg, var(--surface) 25%, transparent 25%) -8px 0/16px 16px,
-    linear-gradient(45deg, transparent 75%, var(--surface) 75%) -8px 0/16px 16px,
-    linear-gradient(-45deg, transparent 75%, var(--surface) 75%) -8px 0/16px 16px,
-    var(--bg);
-  display: grid;
-  place-items: center;
-}
-
-.hekomi-stage-canvas {
-  width: 168px;
-  height: 224px;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-}
-
-.hekomi-stage-canvas.flip {
-  transform: scaleX(-1);
-}
-
-.hekomi-stage-controls {
+  background: radial-gradient(circle at 50% 62%, var(--surface-2), var(--bg) 78%);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  width: 100%;
+  justify-content: center;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.hekomi-stage-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45));
+  animation: vtuberBreathe 3.8s ease-in-out infinite;
 }
 
 .hekomi-pose-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  gap: 5px;
   width: 100%;
 }
 
 .hekomi-mini-btn {
-  padding: 4px 6px;
+  padding: 5px 6px;
   border-radius: var(--radius-xs);
   border: 1px solid var(--line);
   background: var(--surface);
@@ -349,19 +377,11 @@
 }
 
 .hekomi-studio-picker {
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 0;
-}
-
-.hekomi-picker-scroll {
+  padding: 18px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-right: 4px;
+  gap: 16px;
 }
 
 .hekomi-part-label {
@@ -370,101 +390,125 @@
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--muted);
+  margin-bottom: 8px;
 }
 
-.hekomi-swatch-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.hekomi-color-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 9px;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--line);
-  background: var(--bg-elevated);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.hekomi-color-chip span {
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-}
-
-.hekomi-color-chip.is-selected {
-  border-color: var(--accent);
-  background: var(--surface-2);
-}
-
-.hekomi-opt-grid {
+.hekomi-outfit-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
 
-.hekomi-opt-card {
+.hekomi-outfit-card {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 11px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
   text-align: left;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--bg-elevated);
+  transition: border-color 0.14s ease, background 0.14s ease;
 }
 
-.hekomi-opt-card:hover {
+.hekomi-outfit-card:hover {
   border-color: var(--line-strong);
   background: var(--surface-2);
 }
 
-.hekomi-opt-card.is-selected {
+.hekomi-outfit-card.is-selected {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.hekomi-opt-card strong {
-  display: block;
-  font-size: 13px;
-}
-
-.hekomi-opt-card small {
-  display: block;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.hekomi-outfit-dot {
-  width: 24px;
-  height: 30px;
+.hekomi-outfit-thumb {
+  width: 48px;
+  height: 62px;
   flex-shrink: 0;
-  border-radius: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  overflow: hidden;
+}
+
+.hekomi-outfit-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Keyframes */
+@keyframes vtuberBreathe {
+  0%, 100% { transform: translateY(0) scaleY(1) scaleX(1); }
+  50% { transform: translateY(-2.5px) scaleY(1.016) scaleX(0.992); }
+}
+
+@keyframes vtuberSleepBreathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.022, 0.985); }
+}
+
+@keyframes vtuberWalk {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-7px) rotate(2deg); }
+}
+
+@keyframes vtuberHop {
+  0% { transform: translateY(0) scale(1, 1); }
+  25% { transform: translateY(3px) scale(1.06, 0.92); }
+  55% { transform: translateY(-22px) scale(0.96, 1.05); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+@keyframes vtuberPoutShake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  20% { transform: translateX(-5px) rotate(-3deg); }
+  45% { transform: translateX(5px) rotate(3deg); }
+  70% { transform: translateX(-3px) rotate(-1.5deg); }
+}
+
+@keyframes vtuberHeadpat {
+  0%, 100% { transform: translateY(0) rotate(-2.5deg) scale(1.02, 0.98); }
+  50% { transform: translateY(2px) rotate(2.5deg) scale(1.03, 0.97); }
+}
+
+@keyframes vtuberEmoteRise {
+  0% { opacity: 0; transform: translateY(8px) scale(0.7); }
+  20% { opacity: 1; transform: translateY(-4px) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-30px) scale(0.95); }
+}
+
+@keyframes vtuberZzz {
+  0%, 100% { transform: translateY(3px) rotate(-5deg); opacity: 0.5; }
+  50% { transform: translateY(-7px) rotate(4deg); opacity: 1; }
 }
 
 @media (max-width: 760px) {
   #hekomiCompanion {
-    width: 128px;
-    height: 162px;
+    --hk-w: 118px;
+    --hk-h: 160px;
   }
-  #hekomiCompanion canvas.hekomi-canvas {
-    left: 4px;
-    width: 120px;
-    height: 160px;
+  #hekomiCompanion.size-compact {
+    --hk-w: 102px;
+    --hk-h: 140px;
   }
   #hekomiCompanion .hekomi-bubble {
     max-width: 196px;
     right: 0;
   }
   .hekomi-controls {
-    top: 38px;
+    bottom: 6px;
     right: -4px;
+    gap: 4px;
+  }
+  .hekomi-ctrl-btn {
+    width: 24px;
+    height: 24px;
   }
   .hekomi-summon-pill {
     bottom: 68px;
@@ -477,5 +521,8 @@
   .hekomi-studio-stage {
     border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+  .hekomi-outfit-grid {
+    grid-template-columns: 1fr;
   }
 }

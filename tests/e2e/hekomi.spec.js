@@ -93,58 +93,62 @@ test('Home seasonal switcher toggles Past, Current, and Future anime seasons', a
   await expect(page.locator('#seasonalHeading')).toContainText(/Upcoming next season/i);
 });
 
-test('Modular pixel Hekomi-chan renders 48x64 crisp views, customizes parts in Studio, and reacts', async ({ page }) => {
+test('2D VTuber Hekomi-chan renders illustrated WebP sprite, switches outfits in Studio, and reacts', async ({ page }) => {
   await page.goto('/');
-  const canvas = page.locator('#hekomiChanCanvas');
-  await expect(canvas).toBeVisible();
+  const spriteBtn = page.locator('#hekomiChanSprite');
+  const spriteImg = page.locator('#hekomiChanSprite img.hekomi-sprite-img');
+  await expect(spriteBtn).toBeVisible();
+  await expect(spriteImg).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(window.hekomiChan))).toBe(true);
 
-  // Verify crisp 48x64 pixel canvas and distinct Front / Side / Back pixel renders
-  const views = await page.evaluate(async () => {
-    const c = document.getElementById('hekomiChanCanvas');
-    const out = {};
-    for (const dir of ['south', 'east', 'north']) {
-      window.hekomiChan.setDirection(dir);
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      out[dir] = c.toDataURL();
-    }
-    window.hekomiChan.setDirection('south');
-    return { w: c.width, h: c.height, uniqueViews: new Set(Object.values(out)).size };
-  });
-  expect(views.w).toBe(48);
-  expect(views.h).toBe(64);
-  expect(views.uniqueViews).toBe(3);
+  // Ensure the transparent WebP VTuber illustration actually loaded with real dimensions
+  const loaded = await spriteImg.evaluate((img) => ({
+    complete: img.complete,
+    w: img.naturalWidth,
+    h: img.naturalHeight,
+    src: img.getAttribute('src'),
+  }));
+  expect(loaded.complete).toBe(true);
+  expect(loaded.w).toBeGreaterThan(150);
+  expect(loaded.h).toBeGreaterThan(250);
+  expect(loaded.src).toContain('/hekomi-chan/');
 
-  // Open Modular Pixel Studio and customize Hair + Outfit + Accessory independently
+  // Open 2D VTuber Wardrobe Studio and switch outfit + size
   await page.getByRole('button', { name: /open hekomi-chan wardrobe/i }).click();
   await expect(page.getByRole('dialog', { name: /customize hekomi-chan/i })).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Hair' }).click();
-  await page.locator('[data-hekomi-hair="twintails"]').click();
-  await page.getByRole('tab', { name: 'Outfit' }).click();
   await page.locator('[data-hekomi-outfit="school"]').click();
-  await page.getByRole('tab', { name: 'Extras' }).click();
-  await page.locator('[data-hekomi-accessory="catears"]').click();
-
-  await expect.poll(() => page.evaluate(() => window.hekomiChan.look)).toMatchObject({
-    hair: 'twintails',
-    outfit: 'school',
-    accessory: 'catears',
-  });
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.outfit)).toBe('school');
+  await expect(spriteImg).toHaveAttribute('src', /\/hekomi-chan\/school\.webp$/);
 
   // Escape closes Studio
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
 
-  // Rapid pokes trigger pixel anime pout
+  // Rapid pokes trigger pout expression
   for (let i = 0; i < 4; i++) {
-    await canvas.click();
+    await spriteBtn.click();
   }
-  await expect.poll(() => page.evaluate(() => window.hekomiChan.state)).toBe('annoyed');
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.mood)).toBe('pout');
+
+  // Nap button triggers cozy sleep pose
+  await page.getByRole('button', { name: /take a nap/i }).click();
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.mood)).toBe('sleep');
+  await expect(spriteImg).toHaveAttribute('src', /\/hekomi-chan\/sleep\.webp$/);
 
   // Recommendation picks a real anime from our catalog
   await page.getByRole('button', { name: /recommend/i }).click();
   await expect(page.locator('.hekomi-rec-link')).toBeVisible({ timeout: 5000 });
+});
+
+test('Clean SEO landing routes (/season/:seasonYear and /genre/:slug) render matching catalogs', async ({ page }) => {
+  await page.goto('/season/winter-2027');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/Winter 2027 Anime Lineup/i);
+  await expect(page.locator('.media-card').first()).toBeVisible({ timeout: 6000 });
+
+  await page.goto('/genre/fantasy');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/Best Fantasy Anime/i);
+  await expect(page.locator('.media-card').first()).toBeVisible({ timeout: 6000 });
 });
 
 test('Mobile layout keeps Hekomi-chan clear of the bottom navigation bar', async ({ page, isMobile }) => {

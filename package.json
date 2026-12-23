@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -n api,web -c magenta,cyan \"PORT=4174 node server.mjs\" \"vite\"",
-    "build": "vite build",
+    "build": "node scripts/build-sitemap.mjs && vite build",
     "start": "node server.mjs",
     "sync:data": "node scripts/sync-data.mjs",
     "test:unit": "vitest run",

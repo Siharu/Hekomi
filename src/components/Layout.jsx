@@ -115,9 +115,13 @@ export default function Layout({ children }) {
             </span>
           </div>
           <div className="footer-links">
-            <Link to="/discover">Discover</Link>
+            <Link to="/season/fall-2026">Fall 2026</Link>
+            <Link to="/season/winter-2027">Winter 2027</Link>
+            <Link to="/genre/action">Action</Link>
+            <Link to="/genre/fantasy">Fantasy</Link>
+            <Link to="/genre/romance">Romance</Link>
             <Link to="/calendar">Calendar</Link>
-            <Link to="/library">Library & MAL</Link>
+            <Link to="/library">Library &amp; MAL</Link>
             <a href="https://github.com/Siharu/Hekomi" target="_blank" rel="noreferrer">
               GitHub ↗
             </a>
