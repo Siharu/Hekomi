@@ -4,10 +4,11 @@ import { BookOpen, EyeOff, Moon, Shirt, Sparkles } from 'lucide-react';
 import { apiJson } from '../../lib/api.js';
 import { playSfx } from '../../lib/audio.js';
 import { ALL_SPRITE_URLS, VTUBER_OUTFITS, resolveSpriteSrc } from './sprites.js';
+import Hekomi3DStage from './Hekomi3DStage.jsx';
 import WardrobeStudio from './WardrobeStudio.jsx';
 import './hekomi-chan.css';
 
-const PREFS_KEY = 'hekomi_vtuber_prefs_v1';
+const PREFS_KEY = 'hekomi_vtuber_prefs_v2';
 const HIDDEN_KEY = 'hekomi_hidden_v2';
 
 function pick(list) {
@@ -21,9 +22,10 @@ function loadPrefs() {
       outfit: VTUBER_OUTFITS.some((o) => o.id === raw.outfit) ? raw.outfit : 'hoodie',
       size: ['compact', 'standard', 'large'].includes(raw.size) ? raw.size : 'standard',
       roam: typeof raw.roam === 'boolean' ? raw.roam : true,
+      renderMode: raw.renderMode === '2d' ? '2d' : '3d',
     };
   } catch {
-    return { outfit: 'hoodie', size: 'standard', roam: true };
+    return { outfit: 'hoodie', size: 'standard', roam: true, renderMode: '3d' };
   }
 }
 
@@ -85,6 +87,7 @@ export default function HekomiChan() {
   const [emote, setEmote] = useState(null);
   const [speech, setSpeech] = useState({ visible: false, text: '', rec: null, kicker: 'HEKOMI-CHAN' });
 
+  const lookTargetRef = useRef({ x: 0, y: 0 });
   const stateRef = useRef({
     x: 0,
     y: 0,
@@ -103,6 +106,7 @@ export default function HekomiChan() {
     airingPool: [],
     roam: prefs.roam,
     outfit: prefs.outfit,
+    renderMode: prefs.renderMode,
     pathname: location.pathname,
   });
 
@@ -117,6 +121,7 @@ export default function HekomiChan() {
   useEffect(() => {
     stateRef.current.roam = prefs.roam;
     stateRef.current.outfit = prefs.outfit;
+    stateRef.current.renderMode = prefs.renderMode;
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
     } catch {}
@@ -258,11 +263,14 @@ export default function HekomiChan() {
         return;
       }
 
-      // Smooth 2D VTuber 3D cursor parallax lean
-      if (!reduced && rigRef.current && s.mood !== 'sleep') {
-        const nx = Math.max(-1, Math.min(1, (e.clientX - cx) / 420));
-        const ny = Math.max(-1, Math.min(1, (e.clientY - cy) / 420));
+      // Feed 3D head-tracking cursor target & smooth 2D parallax lean
+      const nx = Math.max(-1, Math.min(1, (e.clientX - cx) / 420));
+      const ny = Math.max(-1, Math.min(1, (e.clientY - cy) / 420));
+      lookTargetRef.current = { x: nx, y: ny };
+      if (!reduced && rigRef.current && s.mood !== 'sleep' && s.renderMode === '2d') {
         rigRef.current.style.transform = `perspective(680px) rotateY(${(nx * 10).toFixed(1)}deg) rotateX(${(-ny * 4.5).toFixed(1)}deg)`;
+      } else if (rigRef.current && s.renderMode === '3d') {
+        rigRef.current.style.transform = '';
       }
 
       // Head-pat zone (upper 36% of character)
@@ -282,6 +290,7 @@ export default function HekomiChan() {
         if (now - s.lastHeadpatLine > 4800) {
           s.lastHeadpatLine = now;
           popEmote('♡');
+          playSfx('hekomi_pat');
           say(pick(['Ehehe~ headpats are the best!', 'Nyaa~ careful with my ahoge~', 'Don’t stop~ ♡']), {
             duration: 3800,
             kicker: 'HEADPAT ♡',
@@ -315,9 +324,15 @@ export default function HekomiChan() {
     window.hekomiChan = {
       get outfit() { return s.outfit; },
       get mood() { return s.mood; },
+      get renderMode() { return s.renderMode; },
       setOutfit: (id) => {
         if (VTUBER_OUTFITS.some((o) => o.id === id)) {
           setPrefs((p) => ({ ...p, outfit: id }));
+        }
+      },
+      setRenderMode: (mode) => {
+        if (mode === '3d' || mode === '2d') {
+          setPrefs((p) => ({ ...p, renderMode: mode }));
         }
       },
       setMood: (m) => enterMood(m, 8000),
@@ -484,9 +499,10 @@ export default function HekomiChan() {
         ref={rootRef}
         id="hekomiCompanion"
         className={[
+          `mode-${prefs.renderMode}`,
           `size-${prefs.size}`,
           `mood-${mood}`,
-          mood === 'sleep' ? 'is-sleeping' : '',
+          mood === 'sleep' && prefs.renderMode === '2d' ? 'is-sleeping' : '',
           walking ? 'is-walking' : '',
           hopping ? 'is-hopping' : '',
           dragging ? 'is-dragging' : '',
@@ -494,7 +510,7 @@ export default function HekomiChan() {
         ]
           .filter(Boolean)
           .join(' ')}
-        aria-label="Hekomi-chan 2D anime companion"
+        aria-label="Hekomi-chan 3D anime companion"
       >
         <div className={`hekomi-bubble${speech.visible ? ' is-visible' : ''}`}>
           <span className="hekomi-bubble-kicker">{speech.kicker}</span>
@@ -530,7 +546,18 @@ export default function HekomiChan() {
           onClick={handleClick}
         >
           <span ref={rigRef} className="hekomi-rig-motion">
-            <img src={spriteSrc} alt="Hekomi-chan" className="hekomi-sprite-img" draggable={false} />
+            {prefs.renderMode === '3d' ? (
+              <Hekomi3DStage
+                outfit={prefs.outfit}
+                mood={mood}
+                walking={walking}
+                faceLeft={faceLeft}
+                hopping={hopping}
+                lookTargetRef={lookTargetRef}
+              />
+            ) : (
+              <img src={spriteSrc} alt="Hekomi-chan" className="hekomi-sprite-img" draggable={false} />
+            )}
           </span>
         </button>
 
@@ -539,7 +566,7 @@ export default function HekomiChan() {
             type="button"
             className="hekomi-ctrl-btn"
             aria-label="Open Hekomi-chan wardrobe"
-            title="Outfits & Settings"
+            title="Outfits & 3D Settings"
             onClick={() => setStudioOpen(true)}
           >
             <Shirt size={14} />
@@ -588,6 +615,7 @@ export default function HekomiChan() {
           outfit={prefs.outfit}
           size={prefs.size}
           roam={prefs.roam}
+          renderMode={prefs.renderMode}
           onSelectOutfit={(preset) => {
             setPrefs((p) => ({ ...p, outfit: preset.id }));
             enterMood('idle', 5000);
@@ -597,6 +625,7 @@ export default function HekomiChan() {
           }}
           onChangeSize={(size) => setPrefs((p) => ({ ...p, size }))}
           onToggleRoam={(roam) => setPrefs((p) => ({ ...p, roam }))}
+          onChangeRenderMode={(renderMode) => setPrefs((p) => ({ ...p, renderMode }))}
           onClose={() => setStudioOpen(false)}
         />
       )}

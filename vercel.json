@@ -8,6 +8,22 @@
       "includeFiles": "{data/**,dist/index.html}"
     }
   },
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
+        { "key": "Service-Worker-Allowed", "value": "/" }
+      ]
+    },
+    {
+      "source": "/hekomi-chan/(.*)\\.glb",
+      "headers": [
+        { "key": "Content-Type", "value": "model/gltf-binary" },
+        { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+      ]
+    }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index?__path=/api/$1" },
     { "source": "/((?!api/|assets/|hekomi-chan/|.*\\..*).*)", "destination": "/api/index?__path=/$1" }

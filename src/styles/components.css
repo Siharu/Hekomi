@@ -1868,3 +1868,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+.offline-banner {
+  background: color-mix(in srgb, var(--amber) 14%, var(--surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--amber) 45%, var(--line));
+  color: var(--amber);
+  padding: 8px 0;
+}

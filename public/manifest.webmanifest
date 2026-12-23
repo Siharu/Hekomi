@@ -2,18 +2,38 @@
   "id": "/",
   "name": "Hekomi — Anime & Manga After Hours",
   "short_name": "Hekomi",
-  "description": "Discover anime, manga, manhwa, and new stories in one personal entertainment space.",
+  "description": "Offline-ready anime & manga tracker, seasonal guide, weekly JST airing calendar, 3D Hekomi-chan companion, and official MangaDex reader.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#080916",
-  "theme_color": "#080916",
+  "background_color": "#0c0d11",
+  "theme_color": "#0c0d11",
   "orientation": "any",
+  "categories": ["entertainment", "books"],
   "icons": [
     {
-      "src": "/favicon.ico",
-      "type": "image/x-icon",
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
+  ],
+  "shortcuts": [
+    { "name": "Discover Catalog", "url": "/discover" },
+    { "name": "Weekly Calendar", "url": "/calendar" },
+    { "name": "My Library", "url": "/library" },
+    { "name": "Profile & 3×3", "url": "/profile" }
   ]
 }

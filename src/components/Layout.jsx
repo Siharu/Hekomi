@@ -8,6 +8,8 @@ import {
   Compass,
   Database,
   Disc3,
+  Download,
+  HardDriveDownload,
   Home,
   Monitor,
   Moon,
@@ -17,8 +19,10 @@ import {
   User,
   Volume2,
   VolumeX,
+  WifiOff,
 } from 'lucide-react';
 import { useApp } from '../lib/library.jsx';
+import { promptPwaInstall, subscribeOffline, syncOfflinePack } from '../lib/offline.js';
 
 const THEME_META = {
   midnight: { label: 'Midnight', Icon: Moon },
@@ -44,12 +48,16 @@ export default function Layout({ children }) {
     setAmbientMode,
     updateVolume,
     setMoodModalOpen,
+    notify,
   } = useApp();
   const [query, setQuery] = useState('');
   const [audioMenuOpen, setAudioMenuOpen] = useState(false);
+  const [offline, setOffline] = useState({ online: true, swReady: false, canInstall: false, syncing: false, syncProgress: 0, syncedAt: null });
   const searchRef = useRef(null);
   const audioWrapRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => subscribeOffline(setOffline), []);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -220,15 +228,51 @@ export default function Layout({ children }) {
         </div>
       </header>
 
+      {!offline.online && (
+        <div className="offline-banner" role="status" aria-live="polite">
+          <div className="container" style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', fontSize: 12.5 }}>
+            <WifiOff size={14} />
+            <span>
+              <strong>Offline Mode</strong> — browsing your cached Hekomi catalog, weekly calendar, library, profile, and 3D Hekomi-chan.
+            </span>
+          </div>
+        </div>
+      )}
+
       <main className="container page-main">{children}</main>
 
       <footer className="site-footer">
         <div className="container footer-inner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <Database size={15} color="var(--mint)" aria-hidden="true" />
             <span>
-              <strong>Hekomi v2.0</strong> — self-owned catalog snapshot (manami-project ODbL + AniList + MangaDex + AnimeThemes).
+              <strong>Hekomi v2.0</strong> — offline-ready catalog snapshot + 3D Blender Hekomi-chan.
             </span>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={offline.syncing || !offline.online}
+              onClick={async () => {
+                const res = await syncOfflinePack();
+                if (res) notify(`Saved ${res.count || 'core'} catalog & 3D assets for offline use!`);
+              }}
+            >
+              <HardDriveDownload size={13} />
+              {offline.syncing
+                ? `Caching ${offline.syncProgress}%…`
+                : offline.syncedAt
+                  ? 'Offline Pack Ready · Refresh'
+                  : 'Save for Offline'}
+            </button>
+            {offline.canInstall && (
+              <button
+                type="button"
+                className="btn btn-mint btn-sm"
+                onClick={() => promptPwaInstall()}
+              >
+                <Download size={13} /> Install App
+              </button>
+            )}
           </div>
           <div className="footer-links">
             <Link to="/season/fall-2026">Fall 2026</Link>
