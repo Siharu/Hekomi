@@ -1,5 +1,5 @@
 import { sendJson } from '../lib/http.mjs';
-import { findAnimeGuide } from '../data/guides.mjs';
+import { CURATED_THEMES, findAnimeGuide } from '../data/guides.mjs';
 
 const themeCache = new Map();
 const anilistCache = new Map();
@@ -131,63 +131,122 @@ function buildFranchiseTree(rootId, store) {
   };
 }
 
-async function fetchAnimeThemes(animeId, title) {
+async function findItunesPreview(queryTerm) {
+  try {
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(queryTerm)}&media=music&entity=song&limit=4`;
+    const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return null;
+    const json = await r.json();
+    const results = json?.results || [];
+    // Prefer non-karaoke official tracks with a previewUrl
+    const best =
+      results.find((x) => x.previewUrl && !/karaoke|off vocal|instrumental|8-?bit/i.test(`${x.trackName} ${x.artistName}`)) ||
+      results.find((x) => x.previewUrl);
+    return best || null;
+  } catch {
+    return null;
+  }
+}
+
+function parseJikanThemeString(str, type, idx) {
+  // Format: '1: "Yuusha (勇者)" by YOASOBI (eps 1-16)'
+  const clean = String(str || '').replace(/^\d+:\s*/, '').trim();
+  const titleMatch = clean.match(/"([^"]+)"/);
+  const songTitle = titleMatch ? titleMatch[1].replace(/\s*\([^)]*\)\s*/g, ' ').trim() : clean.split(' by ')[0].trim();
+  const byPart = clean.split(/\s+by\s+/i)[1] || '';
+  const epMatch = byPart.match(/\(eps?\s*([^)]+)\)/i);
+  const artist = byPart.replace(/\(eps?[^)]*\)/i, '').trim();
+  return {
+    type,
+    slug: `${type}${idx + 1}`,
+    songTitle: songTitle || `${type}${idx + 1}`,
+    artists: artist ? [artist] : [],
+    episodes: epMatch ? epMatch[1].trim() : '',
+  };
+}
+
+async function fetchAnimeThemes(animeId, anime) {
   const key = String(animeId);
   const cached = themeCache.get(key);
   if (cached && Date.now() - cached.ts < CACHE_TTL_MS) return cached.data;
 
-  const headers = {
-    'User-Agent': 'Hekomi/2.0 (https://hekomi.vercel.app)',
-    Accept: 'application/json',
-  };
+  let seedTracks = CURATED_THEMES[Number(animeId)] || [];
 
-  let animeNode = null;
-  try {
-    const urlById = `https://api.animethemes.moe/anime?filter[has]=resources&filter[site]=AniList&filter[external_id]=${encodeURIComponent(animeId)}&include=animethemes.animethemeentries.videos.audio,animethemes.song.artists`;
-    const r = await fetch(urlById, { headers, signal: AbortSignal.timeout(7000) });
-    if (r.ok) {
-      const json = await r.json();
-      animeNode = json?.anime?.[0] || null;
-    }
-  } catch {}
-
-  if (!animeNode && title) {
+  // Tier 2: Fetch official MAL OP/ED list from Jikan v4 when not in curated map
+  if (!seedTracks.length && anime?.malId) {
     try {
-      const urlByName = `https://api.animethemes.moe/anime?filter[name]=${encodeURIComponent(title)}&include=animethemes.animethemeentries.videos.audio,animethemes.song.artists&page[size]=1`;
-      const r = await fetch(urlByName, { headers, signal: AbortSignal.timeout(7000) });
+      const r = await fetch(`https://api.jikan.moe/v4/anime/${encodeURIComponent(anime.malId)}/themes`, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(4500),
+      });
       if (r.ok) {
         const json = await r.json();
-        animeNode = json?.anime?.[0] || null;
+        const ops = (json?.data?.openings || []).slice(0, 3).map((s, i) => parseJikanThemeString(s, 'OP', i));
+        const eds = (json?.data?.endings || []).slice(0, 2).map((s, i) => parseJikanThemeString(s, 'ED', i));
+        seedTracks = [...ops, ...eds];
       }
     } catch {}
   }
 
   const themes = [];
-  if (animeNode && Array.isArray(animeNode.animethemes)) {
-    for (const t of animeNode.animethemes) {
-      const entry = t.animethemeentries?.[0];
-      const video = entry?.videos?.[0];
-      const audio = video?.audio;
-      const streamUrl = audio?.link || video?.link || null;
-      if (!streamUrl) continue;
-      themes.push({
-        id: `${t.id}-${entry?.id || 0}`,
-        type: t.type || 'OP',
-        slug: t.slug || t.type || 'OP',
-        songTitle: t.song?.title || `${t.slug || 'Theme'}`,
-        artists: (t.song?.artists || []).map((a) => a.name).filter(Boolean),
-        episodes: entry?.episodes || '',
-        audioUrl: audio?.link || null,
-        videoUrl: video?.link || null,
-        streamUrl,
-        isAudioOnly: Boolean(audio?.link),
-      });
-    }
+  if (seedTracks.length) {
+    const resolved = await Promise.all(
+      seedTracks.slice(0, 5).map(async (track, idx) => {
+        const query = `${track.songTitle} ${(track.artists || []).join(' ')}`.trim();
+        const hit = await findItunesPreview(query);
+        if (!hit?.previewUrl) return null;
+        return {
+          id: `${animeId}-${track.slug}-${idx}`,
+          type: track.type,
+          slug: track.slug,
+          songTitle: track.songTitle,
+          artists: track.artists?.length ? track.artists : [hit.artistName].filter(Boolean),
+          episodes: track.episodes || '',
+          audioUrl: hit.previewUrl,
+          streamUrl: hit.previewUrl,
+          artwork: hit.artworkUrl100 || null,
+          isAudioOnly: true,
+        };
+      }),
+    );
+    themes.push(...resolved.filter(Boolean));
+  }
+
+  // Tier 3: Direct iTunes soundtrack search fallback for any anime title
+  if (!themes.length && anime?.title) {
+    try {
+      const q = `${String(anime.title).replace(/[:\-–—].*$/, '').trim()} anime`;
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=6`;
+      const r = await fetch(url, { signal: AbortSignal.timeout(5500) });
+      if (r.ok) {
+        const json = await r.json();
+        const seen = new Set();
+        for (const item of json?.results || []) {
+          if (!item.previewUrl || /karaoke|8-?bit/i.test(`${item.trackName} ${item.artistName}`)) continue;
+          const k = `${item.trackName}|${item.artistName}`.toLowerCase();
+          if (seen.has(k)) continue;
+          seen.add(k);
+          themes.push({
+            id: `${animeId}-ost-${item.trackId}`,
+            type: 'OST',
+            slug: `OST${themes.length + 1}`,
+            songTitle: item.trackName,
+            artists: [item.artistName].filter(Boolean),
+            episodes: '',
+            audioUrl: item.previewUrl,
+            streamUrl: item.previewUrl,
+            artwork: item.artworkUrl100 || null,
+            isAudioOnly: true,
+          });
+          if (themes.length >= 4) break;
+        }
+      }
+    } catch {}
   }
 
   const data = {
     animeId: Number(animeId),
-    source: 'AnimeThemes',
+    source: 'Apple Music Preview',
     themes,
   };
   themeCache.set(key, { ts: Date.now(), data });
@@ -377,14 +436,14 @@ export function handleExtraRoutes(req, res, url, store) {
     return true;
   }
 
-  // 3. OP / ED Themes via AnimeThemes API: GET /api/themes/:id
+  // 3. OP / ED Themes (Curated + Jikan + Apple Music Preview): GET /api/themes/:id
   const themesMatch = req.method === 'GET' && url.pathname.match(/^\/api\/themes\/(\d+)$/);
   if (themesMatch) {
     const id = Number(themesMatch[1]);
     const anime = store.getAnimeById(id);
-    fetchAnimeThemes(id, anime?.title || anime?.titleRomaji || '')
+    fetchAnimeThemes(id, anime)
       .then((data) => sendJson(res, 200, data, { 'Cache-Control': 'public, max-age=1800' }))
-      .catch(() => sendJson(res, 200, { animeId: id, source: 'AnimeThemes', themes: [] }));
+      .catch(() => sendJson(res, 200, { animeId: id, source: 'Apple Music Preview', themes: [] }));
     return true;
   }
 

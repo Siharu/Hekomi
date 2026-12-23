@@ -192,7 +192,7 @@ export function ThemesTab({ animeId }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <p style={{ margin: '0 0 6px', fontSize: 13, color: 'var(--text-2)' }}>
-        Stream official Opening &amp; Ending theme audio powered by the open <strong>AnimeThemes</strong> database.
+        Stream official Opening &amp; Ending theme previews right inside Hekomi.
       </p>
       {data.themes.map((t) => {
         const isPlaying = playingId === t.id;

@@ -258,6 +258,97 @@ export const ANIME_GUIDES = {
   },
 };
 
+export const CURATED_THEMES = {
+  154587: [
+    { type: 'OP', slug: 'OP1', songTitle: 'Yuusha', artists: ['YOASOBI'], episodes: '1–16' },
+    { type: 'OP', slug: 'OP2', songTitle: 'Haru', artists: ['Yorushika'], episodes: '17–28' },
+    { type: 'ED', slug: 'ED1', songTitle: 'Anytime Anywhere', artists: ['milet'], episodes: '1–28' },
+  ],
+  16498: [
+    { type: 'OP', slug: 'OP1', songTitle: 'Guren no Yumiya', artists: ['Linked Horizon'], episodes: '1–13' },
+    { type: 'OP', slug: 'OP2', songTitle: 'Jiyuu no Tsubasa', artists: ['Linked Horizon'], episodes: '14–25' },
+    { type: 'ED', slug: 'ED1', songTitle: 'Utsukushiki Zankoku na Sekai', artists: ['Yoko Hikasa'], episodes: '1–13' },
+  ],
+  113415: [
+    { type: 'OP', slug: 'OP1', songTitle: 'Kaikai Kitan', artists: ['Eve'], episodes: '1–13' },
+    { type: 'OP', slug: 'OP2', songTitle: 'VIVID VICE', artists: ['Who-ya Extended'], episodes: '14–24' },
+    { type: 'ED', slug: 'ED1', songTitle: 'LOST IN PARADISE', artists: ['ALI', 'AKLO'], episodes: '1–13' },
+  ],
+  145064: [
+    { type: 'OP', slug: 'OP1', songTitle: 'Ao no Sumika', artists: ['Tatsuya Kitani'], episodes: '1–5' },
+    { type: 'OP', slug: 'OP2', songTitle: 'SPECIALZ', artists: ['King Gnu'], episodes: '6–23' },
+    { type: 'ED', slug: 'ED2', songTitle: 'more than words', artists: ['Hitsujibungaku'], episodes: '6–23' },
+  ],
+  101922: [
+    { type: 'OP', slug: 'OP1', songTitle: 'Gurenge', artists: ['LiSA'], episodes: '1–26' },
+    { type: 'ED', slug: 'ED1', songTitle: 'from the edge', artists: ['FictionJunction', 'LiSA'], episodes: '1–26' },
+  ],
+  127230: [
+    { type: 'OP', slug: 'OP1', songTitle: 'KICK BACK', artists: ['Kenshi Yonezu'], episodes: '1–12' },
+    { type: 'ED', slug: 'ED3', songTitle: 'Hawatari Nioku Centi', artists: ['MAXIMUM THE HORMONE'], episodes: '3' },
+  ],
+  150672: [
+    { type: 'OP', slug: 'OP1', songTitle: 'Idol', artists: ['YOASOBI'], episodes: '1–11' },
+    { type: 'ED', slug: 'ED1', songTitle: 'Mephisto', artists: ['QUEEN BEE'], episodes: '1–11' },
+  ],
+  171018: [
+    { type: 'OP', slug: 'OP1', songTitle: 'Otonoke', artists: ['Creepy Nuts'], episodes: '1–12' },
+    { type: 'ED', slug: 'ED1', songTitle: 'TAIDADA', artists: ['ZUTOMAYO'], episodes: '1–12' },
+  ],
+  151807: [
+    { type: 'OP', slug: 'OP1', songTitle: 'LEveL', artists: ['SawanoHiroyuki[nZk]', 'TOMORROW X TOGETHER'], episodes: '1–12' },
+    { type: 'ED', slug: 'ED1', songTitle: 'request', artists: ['krage'], episodes: '1–12' },
+  ],
+  140960: [
+    { type: 'OP', slug: 'OP1', songTitle: 'Mixed Nuts', artists: ['Official HIGE DANdism'], episodes: '1–12' },
+    { type: 'ED', slug: 'ED1', songTitle: 'Comedy', artists: ['Gen Hoshino'], episodes: '1–12' },
+  ],
+  101348: [
+    { type: 'OP', slug: 'OP1', songTitle: 'MUKANJYO', artists: ['Survive Said The Prophet'], episodes: '1–12' },
+    { type: 'ED', slug: 'ED1', songTitle: 'Torches', artists: ['Aimer'], episodes: '1–12' },
+  ],
+  130003: [
+    { type: 'OP', slug: 'OP1', songTitle: 'Seishun Complex', artists: ['kessoku band'], episodes: '1–12' },
+    { type: 'ED', slug: 'ED1', songTitle: 'Distortion!!', artists: ['kessoku band'], episodes: '1–3' },
+  ],
+  161645: [
+    { type: 'OP', slug: 'OP1', songTitle: 'Hana ni Natte', artists: ['Ryokuoushoku Shakai'], episodes: '1–12' },
+    { type: 'ED', slug: 'ED1', songTitle: 'Aikotoba', artists: ['Aina The End'], episodes: '1–12' },
+  ],
+  11061: [
+    { type: 'OP', slug: 'OP1', songTitle: 'departure!', artists: ['Masatoshi Ono'], episodes: '1–148' },
+    { type: 'ED', slug: 'ED2', songTitle: 'HUNTING FOR YOUR DREAM', artists: ['GALNERYUS'], episodes: '27–58' },
+  ],
+  5114: [
+    { type: 'OP', slug: 'OP1', songTitle: 'again', artists: ['YUI'], episodes: '1–14' },
+    { type: 'ED', slug: 'ED1', songTitle: 'Uso', artists: ['SID'], episodes: '1–14' },
+  ],
+  9253: [
+    { type: 'OP', slug: 'OP1', songTitle: 'Hacking to the Gate', artists: ['Kanako Ito'], episodes: '1–24' },
+  ],
+  1535: [
+    { type: 'OP', slug: 'OP1', songTitle: 'the WORLD', artists: ['NIGHTMARE'], episodes: '1–19' },
+    { type: 'ED', slug: 'ED1', songTitle: 'Alumina', artists: ['NIGHTMARE'], episodes: '1–19' },
+  ],
+  21: [
+    { type: 'OP', slug: 'OP1', songTitle: 'We Are!', artists: ['Hiroshi Kitadani'], episodes: '1–47' },
+  ],
+  20: [
+    { type: 'OP', slug: 'OP2', songTitle: 'Haruka Kanata', artists: ['ASIAN KUNG-FU GENERATION'], episodes: '26–53' },
+    { type: 'OP', slug: 'OP4', songTitle: 'GO!!!', artists: ['FLOW'], episodes: '78–103' },
+  ],
+  1735: [
+    { type: 'OP', slug: 'OP3', songTitle: 'Blue Bird', artists: ['Ikimonogakari'], episodes: '54–77' },
+    { type: 'OP', slug: 'OP16', songTitle: 'Silhouette', artists: ['KANA-BOON'], episodes: '380–405' },
+  ],
+  269: [
+    { type: 'OP', slug: 'OP1', songTitle: 'Asterisk', artists: ['ORANGE RANGE'], episodes: '1–25' },
+  ],
+  21459: [
+    { type: 'OP', slug: 'OP1', songTitle: 'THE DAY', artists: ['Porno Graffitti'], episodes: '1–13' },
+  ],
+};
+
 export function findAnimeGuide(anime, store) {
   if (!anime) return null;
   const curated = ANIME_GUIDES[Number(anime.id)] || null;
