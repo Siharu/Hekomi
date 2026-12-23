@@ -1,0 +1,82 @@
+/* Hekomi v1.0 Design Tokens
+   Editorial night palette with Midnight, Dawn, and Auto themes.
+   Typography: Bricolage Grotesque (display), Inter Tight (UI), Zen Kaku Gothic New (JP), JetBrains Mono (data). */
+
+:root {
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Inter Tight', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-jp: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-sm: 0 4px 16px rgba(4, 5, 16, 0.25);
+  --shadow-md: 0 14px 36px rgba(4, 5, 16, 0.42);
+  --shadow-lg: 0 28px 72px rgba(3, 4, 14, 0.62);
+
+  /* Default: Midnight */
+  --bg: #080914;
+  --bg-elevated: #0f1122;
+  --surface: #14172b;
+  --surface-2: #1c203a;
+  --surface-glass: rgba(16, 18, 36, 0.78);
+  --line: rgba(185, 166, 255, 0.13);
+  --line-strong: rgba(185, 166, 255, 0.28);
+
+  --text: #f3f2fa;
+  --text-2: #b9b8ce;
+  --muted: #7f7f9b;
+
+  --violet: #b9a2ff;
+  --violet-strong: #9f80ff;
+  --violet-ink: #120c26;
+  --mint: #7be4cc;
+  --mint-ink: #07221d;
+  --sakura: #f49fc2;
+  --amber: #f4cb77;
+  --danger: #ff8e96;
+
+  --glow-violet: rgba(159, 128, 255, 0.22);
+  --glow-mint: rgba(123, 228, 204, 0.16);
+  --hero-scrim: linear-gradient(95deg, #080914 0%, rgba(8, 9, 20, 0.86) 44%, rgba(8, 9, 20, 0.28) 76%, rgba(8, 9, 20, 0.65) 100%);
+  --hero-scrim-bottom: linear-gradient(180deg, transparent 40%, #080914 100%);
+  color-scheme: dark;
+}
+
+html[data-theme='dawn'] {
+  --bg: #f6f4ef;
+  --bg-elevated: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #efecf7;
+  --surface-glass: rgba(255, 255, 255, 0.84);
+  --line: rgba(34, 28, 66, 0.11);
+  --line-strong: rgba(98, 70, 204, 0.28);
+
+  --text: #161426;
+  --text-2: #484660;
+  --muted: #74718d;
+
+  --violet: #6846d6;
+  --violet-strong: #5432c4;
+  --violet-ink: #ffffff;
+  --mint: #0e8d74;
+  --mint-ink: #ffffff;
+  --sakura: #c74278;
+  --amber: #b87810;
+  --danger: #cf3b4c;
+
+  --glow-violet: rgba(104, 70, 214, 0.12);
+  --glow-mint: rgba(14, 141, 116, 0.1);
+  --shadow-sm: 0 4px 16px rgba(22, 20, 38, 0.06);
+  --shadow-md: 0 14px 36px rgba(22, 20, 38, 0.1);
+  --shadow-lg: 0 28px 64px rgba(22, 20, 38, 0.16);
+  --hero-scrim: linear-gradient(95deg, #121024 0%, rgba(18, 16, 36, 0.82) 46%, rgba(18, 16, 36, 0.25) 78%, rgba(18, 16, 36, 0.56) 100%);
+  --hero-scrim-bottom: linear-gradient(180deg, transparent 45%, rgba(18, 16, 36, 0.92) 100%);
+  color-scheme: light;
+}

@@ -1,0 +1,76 @@
+{
+  "generatedAt": "2026-12-23T06:35:40.724Z",
+  "season": "FALL",
+  "seasonYear": 2026,
+  "counts": {
+    "anime": 368,
+    "animeIndex": 2355,
+    "totalAnimeSearchable": 2723,
+    "manga": 264,
+    "airing": 122
+  },
+  "genres": {
+    "anime": [
+      "Action",
+      "Adventure",
+      "Comedy",
+      "Drama",
+      "Ecchi",
+      "Fantasy",
+      "Horror",
+      "Mahou Shoujo",
+      "Mecha",
+      "Music",
+      "Mystery",
+      "Psychological",
+      "Romance",
+      "Sci-Fi",
+      "Slice of Life",
+      "Sports",
+      "Supernatural",
+      "Thriller"
+    ],
+    "manga": [
+      "Action",
+      "Adventure",
+      "Boys' Love",
+      "Comedy",
+      "Crime",
+      "Drama",
+      "Fantasy",
+      "Girls' Love",
+      "Historical",
+      "Horror",
+      "Isekai",
+      "Mecha",
+      "Medical",
+      "Mystery",
+      "Philosophical",
+      "Psychological",
+      "Romance",
+      "Sci-Fi",
+      "Slice of Life",
+      "Sports",
+      "Superhero",
+      "Thriller",
+      "Tragedy"
+    ]
+  },
+  "attribution": [
+    {
+      "name": "manami-project/anime-offline-database",
+      "license": "MIT / ODbL",
+      "url": "https://github.com/manami-project/anime-offline-database"
+    },
+    {
+      "name": "AniList GraphQL API",
+      "license": "Public API",
+      "url": "https://anilist.co"
+    },
+    {
+      "name": "MangaDex API",
+      "license": "Official API",
+      "url": "https://api.mangadex.org"
+    }
+  ]
+}

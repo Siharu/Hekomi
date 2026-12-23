@@ -1,25 +1,33 @@
 {
   "name": "hekomi",
-  "version": "0.4.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "main": "server.mjs",
   "scripts": {
+    "dev": "concurrently -n api,web -c magenta,cyan \"PORT=4174 node server.mjs\" \"vite\"",
+    "build": "vite build",
     "start": "node server.mjs",
-    "test:unit": "node --test tests/unit/*.test.js",
+    "sync:data": "node scripts/sync-data.mjs",
+    "test:unit": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:headed": "playwright test --headed"
+    "test:e2e:headed": "playwright test --headed",
+    "check": "npm run test:unit && npm run build"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "axios": "^1.7.9",
-    "mangascrape": "1.5.0",
+    "lucide-react": "^0.511.0",
     "react": "^19.1.0",
+    "react-router-dom": "^7.6.0",
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.52.0"
+    "@playwright/test": "^1.52.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "concurrently": "^9.1.2",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
   }
 }
