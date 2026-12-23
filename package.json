@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "main": "server.mjs",
   "scripts": {
     "dev": "concurrently -n api,web -c magenta,cyan \"PORT=4174 node server.mjs\" \"vite\"",
     "build": "vite build",

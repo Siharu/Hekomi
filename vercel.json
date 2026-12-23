@@ -1,15 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
   "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "functions": {
-    "server.mjs": {
-      "includeFiles": "{dist/**,data/**,server/**,public/**}"
+    "api/index.mjs": {
+      "includeFiles": "data/**"
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/server.mjs" },
-    { "source": "/robots.txt", "destination": "/server.mjs" },
-    { "source": "/sitemap.xml", "destination": "/server.mjs" },
-    { "source": "/(.*)", "destination": "/server.mjs" }
+    { "source": "/api/(.*)", "destination": "/api/index?__path=/api/$1" },
+    { "source": "/robots.txt", "destination": "/api/index?__path=/robots.txt" },
+    { "source": "/sitemap.xml", "destination": "/api/index?__path=/sitemap.xml" },
+    { "source": "/((?!api/|assets/|.*\\..*).*)", "destination": "/index.html" }
   ]
 }

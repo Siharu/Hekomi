@@ -31,7 +31,10 @@ const MIME = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
-const store = createDataStore(path.join(ROOT, 'data'));
+const DATA_DIR = fs.existsSync(path.join(ROOT, 'data', 'meta.json'))
+  ? path.join(ROOT, 'data')
+  : path.join(process.cwd(), 'data');
+const store = createDataStore(DATA_DIR);
 
 function serveStaticFile(res, filePath, immutable = false) {
   try {
@@ -114,6 +117,10 @@ export function requestHandler(req, res) {
       if (distFile && serveStaticFile(res, distFile, reqPath.startsWith('/assets/'))) return;
       const pubFile = safeResolve(PUBLIC_DIR, reqPath);
       if (pubFile && serveStaticFile(res, pubFile, false)) return;
+      // Never return HTML for missing JS/CSS/media assets
+      if (reqPath.startsWith('/assets/') || /\.[a-z0-9]{2,12}$/i.test(reqPath)) {
+        return sendText(res, 404, 'Asset not found.');
+      }
     }
 
     // SPA fallback to dist/index.html

@@ -54,4 +54,29 @@ describe('Hekomi API server', () => {
     const body = await r.json();
     expect(body.connected).toBe(false);
   });
+
+  it('returns 404 instead of HTML for missing static assets', async () => {
+    const r = await fetch(`${baseUrl}/assets/does-not-exist.js`);
+    expect(r.status).toBe(404);
+    expect(r.headers.get('content-type')).not.toContain('text/html');
+  });
+
+  it('Vercel api/index.mjs restores rewritten __path and query params', async () => {
+    const { default: vercelHandler } = await import('../../api/index.mjs');
+    const vServer = http.createServer(vercelHandler);
+    await new Promise((resolve) => vServer.listen(0, '127.0.0.1', resolve));
+    const vBase = `http://127.0.0.1:${vServer.address().port}`;
+    try {
+      const r = await fetch(`${vBase}/api/index?__path=/api/catalog&type=anime&limit=3`);
+      expect(r.status).toBe(200);
+      const body = await r.json();
+      expect(body.items).toHaveLength(3);
+
+      const rob = await fetch(`${vBase}/api/index?__path=/robots.txt`);
+      expect(rob.status).toBe(200);
+      expect(await rob.text()).toContain('Sitemap:');
+    } finally {
+      await new Promise((resolve) => vServer.close(resolve));
+    }
+  });
 });
