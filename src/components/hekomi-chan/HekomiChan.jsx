@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BookOpen, EyeOff, Moon, Shirt, Sparkles } from 'lucide-react';
 import { apiJson } from '../../lib/api.js';
+import { playSfx } from '../../lib/audio.js';
 import { ALL_SPRITE_URLS, VTUBER_OUTFITS, resolveSpriteSrc } from './sprites.js';
 import WardrobeStudio from './WardrobeStudio.jsx';
 import './hekomi-chan.css';
@@ -160,6 +161,7 @@ export default function HekomiChan() {
   const startReading = () => {
     enterMood('read', 8500);
     popEmote('✨');
+    playSfx('hekomi_read');
     say(pick(['Shh… getting to the best chapter!', 'Ooh, this panel is amazing!', 'Just one more volume~']), {
       duration: 5000,
       kicker: 'READING MANGA',
@@ -168,6 +170,7 @@ export default function HekomiChan() {
 
   const startNap = () => {
     enterMood('sleep', 14000);
+    playSfx('hekomi_sleep');
     say(pick(['Zzz… wake me when the next episode drops…', 'Five more minutes…', 'Cozy nap time~']), {
       duration: 5800,
       kicker: 'NAPPING',
@@ -178,6 +181,7 @@ export default function HekomiChan() {
     enterMood('happy', 8500);
     triggerHop();
     popEmote('✦');
+    playSfx('hekomi_happy');
     say('Checking Hekomi’s catalog for a pick…', { duration: 4000, kicker: 'PICKING' });
     try {
       if (!stateRef.current.airingPool.length) {
@@ -425,6 +429,7 @@ export default function HekomiChan() {
       enterMood('happy', 3800);
       triggerHop();
       popEmote('✦');
+      playSfx('hekomi_happy');
       say('Huh?! I wasn’t sleeping! I was resting my eyes~', { duration: 4800, kicker: 'AWAKE' });
       return;
     }
@@ -434,6 +439,7 @@ export default function HekomiChan() {
       s.pokeTimes = [];
       enterMood('pout', 4500);
       popEmote('💢');
+      playSfx('hekomi_pout');
       say(pick(['Mou~! Stop poking my cheeks!', 'Hmph! I’m not a stress ball!', 'B-baka! One more poke and I’m taking a nap!']), {
         duration: 5000,
         kicker: 'POUTING',
@@ -444,6 +450,7 @@ export default function HekomiChan() {
     enterMood('happy', 3400);
     triggerHop();
     popEmote(pick(['♡', '♪', '✦']));
+    playSfx('hekomi_happy');
     say(
       pick([
         'Yahallo! Need company while browsing?',

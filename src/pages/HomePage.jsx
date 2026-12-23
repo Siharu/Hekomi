@@ -20,10 +20,11 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 
 export default function HomePage() {
   const [data, setData] = useState(null);
+  const [radar, setRadar] = useState([]);
   const [error, setError] = useState('');
   const [heroIdx, setHeroIdx] = useState(0);
   const [seasonTab, setSeasonTab] = useState('current'); // past | current | future
-  const { getEntry, upsertLibraryItem, notify } = useApp();
+  const { library, getEntry, upsertLibraryItem, notify, setMoodModalOpen } = useApp();
 
   usePageSeo({
     title: 'Hekomi: Anime & Manga Tracker, Seasonal Lineup & Airing Calendar',
@@ -37,6 +38,17 @@ export default function HomePage() {
       .then(setData)
       .catch((e) => setError(e.message || 'Could not load catalog.'));
   }, []);
+
+  useEffect(() => {
+    const ids = library.anime.map((a) => a.id).filter(Boolean).slice(0, 80);
+    if (!ids.length) {
+      setRadar([]);
+      return;
+    }
+    apiJson(`/api/radar?ids=${encodeURIComponent(ids.join(','))}`)
+      .then((d) => setRadar(d.alerts || []))
+      .catch(() => setRadar([]));
+  }, [library.anime]);
 
   const spotlight = data?.spotlight || [];
   const activeHero = spotlight[heroIdx % Math.max(1, spotlight.length)];
@@ -142,6 +154,14 @@ export default function HomePage() {
                   {heroSaved ? <Check size={14} /> : <BookmarkPlus size={14} />}
                   {heroSaved ? 'On shelf' : 'Add to shelf'}
                 </button>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ background: 'rgba(12, 13, 17, 0.72)', color: '#fff', borderColor: 'rgba(255,255,255,0.22)' }}
+                  onClick={() => setMoodModalOpen(true)}
+                >
+                  What to watch tonight?
+                </button>
                 <span className="mono" style={{ fontSize: 11.5, color: 'rgba(243,241,234,0.62)', marginLeft: 4 }}>
                   {(activeHero.genres || []).slice(0, 3).join(' / ')}
                 </span>
@@ -182,6 +202,43 @@ export default function HomePage() {
                 </button>
               </div>
             </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── Sequel & Shelf Radar (personalized when shelf has shows with sequels) ── */}
+      {radar.length > 0 && (
+        <section className="section" aria-labelledby="radarHeading">
+          <div className="section-head">
+            <div>
+              <span className="eyebrow">RADAR · SEQUELS FOR YOUR SHELF</span>
+              <h2 id="radarHeading">Sequels &amp; new seasons waiting for you</h2>
+            </div>
+            <Link to="/library" className="btn btn-sm">
+              Your shelf <ArrowRight size={13} />
+            </Link>
+          </div>
+          <div className="airing-strip">
+            {radar.map((alert) => (
+              <Link
+                key={alert.target.id}
+                to={mediaUrl({ ...alert.target, mediaType: 'anime' })}
+                className="airing-card"
+              >
+                <div className="airing-thumb">
+                  <img src={coverSrc(alert.target.cover)} alt={alert.target.title} loading="lazy" referrerPolicy="no-referrer" />
+                </div>
+                <div className="airing-info">
+                  <span className="airing-time">
+                    {alert.kind === 'upcoming_sequel' ? 'NEW SEASON ANNOUNCED' : alert.kind === 'airing_sequel' ? 'SEQUEL AIRING NOW' : 'NEXT IN FRANCHISE'}
+                  </span>
+                  <strong>{alert.target.title}</strong>
+                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                    Follows {alert.sourceTitle}
+                  </span>
+                </div>
+              </Link>
+            ))}
           </div>
         </section>
       )}

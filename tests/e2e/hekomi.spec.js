@@ -151,6 +151,72 @@ test('Clean SEO landing routes (/season/:seasonYear and /genre/:slug) render mat
   await expect(page.locator('.media-card').first()).toBeVisible({ timeout: 6000 });
 });
 
+test('Profile Passport, 3x3 Grid Maker, 2-Person Compatibility, Audio Dock, and Mood Picker work end-to-end', async ({ page }) => {
+  await page.goto('/profile');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Night Owl');
+
+  // Edit profile display name
+  await page.getByRole('button', { name: /edit profile/i }).click();
+  await page.locator('.profile-edit-form input').first().fill('Siharu');
+  await page.getByRole('button', { name: /save profile/i }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Siharu');
+
+  // Fill 3x3 Slot 1 via catalog search
+  await page.locator('[data-grid-slot="0"]').click();
+  await page.locator('.hekomi-studio input[type="search"]').fill('Frieren');
+  await expect(page.locator('.slot-picker-card').first()).toBeVisible({ timeout: 5000 });
+  await page.locator('.slot-picker-card').first().click();
+  await expect(page.locator('[data-grid-slot="0"] .grid3x3-caption')).toContainText(/Frieren/i);
+
+  // Test 2-Person Compatibility using a Hekomi share code
+  await page.getByLabel(/friend anilist username/i).fill('HK1:eyJuIjoiTWlrYSIsImEiOltbMTU0NTg3LCJwIiwxMF1dfQ==');
+  await page.getByRole('button', { name: /compare shelves/i }).click();
+  await expect(page.locator('.compat-score-badge')).toBeVisible();
+
+  // Audio & Ambience popover
+  await page.getByRole('button', { name: /sound and ambience/i }).click();
+  await page.locator('[data-ambient-mode="rain"]').click();
+  await expect(page.locator('[data-ambient-mode="rain"]')).toHaveClass(/active/);
+  await page.locator('[data-ambient-mode="off"]').click();
+  await page.keyboard.press('Escape');
+
+  // Mood Picker modal
+  await page.getByRole('button', { name: /open mood picker/i }).click();
+  await expect(page.getByRole('dialog', { name: /mood picker/i })).toBeVisible();
+  await page.locator('[data-mood-chip="dark"]').click();
+  await expect(page.locator('.mood-pick-card').first()).toBeVisible({ timeout: 5000 });
+  await page.keyboard.press('Escape');
+});
+
+test('Title detail page supports Watch Order, Manga & Filler Guide, Spoiler-Shielded Journal, and Calendar ICS', async ({ page }) => {
+  await page.goto('/anime/154587-frieren-beyond-journey-s-end');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/Frieren/i);
+
+  // Manga & Filler Guide tab
+  await page.getByRole('tab', { name: /manga & filler guide/i }).click();
+  await expect(page.locator('main')).toContainText(/Chapter 61/i);
+  await expect(page.locator('main')).toContainText(/0% Filler/i);
+
+  // Watch Order tab
+  await page.getByRole('tab', { name: /watch order/i }).click();
+  await expect(page.locator('main')).toContainText(/Main Story First/i);
+
+  // Spoiler-Shielded Episode Journal tab
+  await page.getByRole('tab', { name: /episode journal/i }).click();
+  await page.getByLabel(/episode number/i).fill('12');
+  await page.getByLabel(/journal note text/i).fill('Aura scene was peak cinema!');
+  await page.getByRole('button', { name: /save note/i }).click();
+  // Progress is 0 < 12, so note must be shielded until clicked
+  const shield = page.locator('.spoiler-shield-btn').first();
+  await expect(shield).toBeVisible();
+  await shield.click();
+  await expect(page.locator('.journal-note-card').first()).toContainText('Aura scene was peak cinema!');
+
+  // Calendar ICS export link
+  await page.goto('/calendar');
+  await expect(page.locator('a[href^="/api/calendar.ics"]')).toBeVisible();
+});
+
 test('Mobile layout keeps Hekomi-chan clear of the bottom navigation bar', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Mobile-only layout check');
   await page.goto('/');

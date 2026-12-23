@@ -10,6 +10,7 @@ import { handleCalendarRoutes } from './server/routes/calendar.mjs';
 import { handleMangaDexRoutes } from './server/routes/manga.mjs';
 import { handleMalRoutes } from './server/routes/mal.mjs';
 import { handleMediaRoutes } from './server/routes/media.mjs';
+import { handleExtraRoutes } from './server/routes/extras.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(ROOT, 'dist');
@@ -97,6 +98,7 @@ export function requestHandler(req, res) {
   }
 
   if (url.pathname.startsWith('/api/')) {
+    if (handleExtraRoutes(req, res, url, store)) return;
     if (handleCatalogRoutes(req, res, url, store)) return;
     if (handleCalendarRoutes(req, res, url, store)) return;
     if (handleMangaDexRoutes(req, res, url)) return;

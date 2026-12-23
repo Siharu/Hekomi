@@ -3,13 +3,20 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Bookmark,
   CalendarDays,
+  CloudRain,
+  Coffee,
   Compass,
   Database,
+  Disc3,
   Home,
   Monitor,
   Moon,
   Search,
+  Sparkles,
   Sun,
+  User,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useApp } from '../lib/library.jsx';
 
@@ -19,10 +26,29 @@ const THEME_META = {
   auto: { label: 'Auto', Icon: Monitor },
 };
 
+const AMBIENT_OPTIONS = [
+  { id: 'off', label: 'Quiet', Icon: VolumeX },
+  { id: 'rain', label: 'Tokyo Rain', Icon: CloudRain },
+  { id: 'vinyl', label: 'Midnight Vinyl', Icon: Disc3 },
+  { id: 'cafe', label: 'Cozy Café', Icon: Coffee },
+];
+
 export default function Layout({ children }) {
-  const { themePref, cycleTheme, toasts, library } = useApp();
+  const {
+    themePref,
+    cycleTheme,
+    toasts,
+    library,
+    audio,
+    toggleSfx,
+    setAmbientMode,
+    updateVolume,
+    setMoodModalOpen,
+  } = useApp();
   const [query, setQuery] = useState('');
+  const [audioMenuOpen, setAudioMenuOpen] = useState(false);
   const searchRef = useRef(null);
+  const audioWrapRef = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -31,9 +57,19 @@ export default function Layout({ children }) {
         e.preventDefault();
         searchRef.current?.focus();
       }
+      if (e.key === 'Escape') setAudioMenuOpen(false);
+    };
+    const onOutside = (e) => {
+      if (audioWrapRef.current && !audioWrapRef.current.contains(e.target)) {
+        setAudioMenuOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onOutside);
+    };
   }, []);
 
   const handleSearch = (e) => {
@@ -46,6 +82,7 @@ export default function Layout({ children }) {
   const ThemeIcon = THEME_META[themePref]?.Icon || Moon;
   const themeLabel = THEME_META[themePref]?.label || 'Midnight';
   const totalSaved = library.anime.length + library.manga.length;
+  const isAmbientOn = audio.activeAmbient && audio.activeAmbient !== 'off';
 
   return (
     <>
@@ -72,6 +109,7 @@ export default function Layout({ children }) {
             <NavLink to="/library">
               Library{totalSaved > 0 ? ` (${totalSaved})` : ''}
             </NavLink>
+            <NavLink to="/profile">Profile</NavLink>
           </nav>
 
           <div className="topbar-right">
@@ -93,12 +131,90 @@ export default function Layout({ children }) {
             <button
               type="button"
               className="theme-pill"
+              onClick={() => setMoodModalOpen(true)}
+              title="What should I watch tonight?"
+              aria-label="Open mood picker"
+            >
+              <Sparkles size={14} aria-hidden="true" color="var(--accent)" />
+              <span className="hide-sm">Mood Pick</span>
+            </button>
+
+            <div ref={audioWrapRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className={`theme-pill${isAmbientOn ? ' is-ambient-live' : ''}`}
+                onClick={() => setAudioMenuOpen((v) => !v)}
+                aria-expanded={audioMenuOpen}
+                aria-label="After-Hours sound and ambience controls"
+                title="Sounds & After-Hours Ambience"
+              >
+                {audio.sfx || isAmbientOn ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
+                <span className="hide-sm">{isAmbientOn ? AMBIENT_OPTIONS.find((o) => o.id === audio.activeAmbient)?.label : 'Sound'}</span>
+              </button>
+
+              {audioMenuOpen && (
+                <div className="audio-popover" role="dialog" aria-label="Audio & Ambience Settings">
+                  <div className="audio-pop-head">
+                    <span className="mono" style={{ fontSize: 10.5, letterSpacing: '0.1em', color: 'var(--muted)' }}>
+                      AFTER-HOURS AUDIO
+                    </span>
+                    <button
+                      type="button"
+                      className={`hekomi-mini-btn${audio.sfx ? ' active' : ''}`}
+                      onClick={toggleSfx}
+                    >
+                      UI &amp; Voice SFX: {audio.sfx ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+
+                  <div className="audio-mode-grid">
+                    {AMBIENT_OPTIONS.map((opt) => {
+                      const Icon = opt.Icon;
+                      const active = (audio.activeAmbient || 'off') === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          data-ambient-mode={opt.id}
+                          className={`audio-mode-btn${active ? ' active' : ''}`}
+                          onClick={() => setAmbientMode(opt.id)}
+                        >
+                          <Icon size={14} />
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+                    <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>VOL</span>
+                    <input
+                      type="range"
+                      min="0.05"
+                      max="1"
+                      step="0.05"
+                      value={audio.volume}
+                      onChange={(e) => updateVolume(Number(e.target.value))}
+                      aria-label="Master audio volume"
+                      style={{ flex: 1 }}
+                    />
+                    <span className="mono" style={{ fontSize: 11, width: 32, textAlign: 'right' }}>
+                      {Math.round(audio.volume * 100)}%
+                    </span>
+                  </label>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="theme-pill"
               onClick={cycleTheme}
               title={`Theme: ${themeLabel} (click to switch)`}
               aria-label={`Switch theme, currently ${themeLabel}`}
             >
               <ThemeIcon size={15} aria-hidden="true" />
-              <span>{themeLabel}</span>
+              <span className="hide-sm">{themeLabel}</span>
             </button>
           </div>
         </div>
@@ -111,7 +227,7 @@ export default function Layout({ children }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Database size={15} color="var(--mint)" aria-hidden="true" />
             <span>
-              <strong>Hekomi v1.0</strong> — self-owned catalog snapshot (manami-project ODbL + AniList + MangaDex). No scraped manga sites.
+              <strong>Hekomi v2.0</strong> — self-owned catalog snapshot (manami-project ODbL + AniList + MangaDex + AnimeThemes).
             </span>
           </div>
           <div className="footer-links">
@@ -121,6 +237,7 @@ export default function Layout({ children }) {
             <Link to="/genre/fantasy">Fantasy</Link>
             <Link to="/genre/romance">Romance</Link>
             <Link to="/calendar">Calendar</Link>
+            <Link to="/profile">Profile &amp; 3×3</Link>
             <Link to="/library">Library &amp; MAL</Link>
             <a href="https://github.com/Siharu/Hekomi" target="_blank" rel="noreferrer">
               GitHub ↗
@@ -145,6 +262,10 @@ export default function Layout({ children }) {
         <NavLink to="/library">
           <Bookmark size={18} />
           <span>Library</span>
+        </NavLink>
+        <NavLink to="/profile">
+          <User size={18} />
+          <span>Profile</span>
         </NavLink>
       </nav>
 

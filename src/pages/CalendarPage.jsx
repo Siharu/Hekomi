@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarClock, Search, Star } from 'lucide-react';
+import { CalendarClock, CalendarPlus, Search, Star } from 'lucide-react';
 import { apiJson, coverSrc, formatScore } from '../lib/api.js';
 import { useApp } from '../lib/library.jsx';
 import { usePageSeo } from '../lib/usePageSeo.js';
@@ -31,7 +31,7 @@ export default function CalendarPage() {
 
   usePageSeo({
     title: 'Weekly Anime Airing Calendar & Broadcast Schedule (JST) | Hekomi',
-    description: 'Monday-first weekly anime broadcast timetable in Japan Standard Time with local time conversion.',
+    description: 'Monday-first weekly anime broadcast timetable in Japan Standard Time with local time conversion and .ics calendar export.',
     canonicalPath: '/calendar',
     robots: 'index, follow, max-image-preview:large',
   });
@@ -44,6 +44,9 @@ export default function CalendarPage() {
 
   const savedIds = new Set(library.anime.map((a) => Number(a.id)));
   const dayData = data?.days?.[selectedDay]?.slots || [];
+  const icsHref = onlySaved && savedIds.size > 0
+    ? `/api/calendar.ics?ids=${encodeURIComponent([...savedIds].join(','))}`
+    : '/api/calendar.ics';
 
   const filtered = dayData.filter((slot) => {
     if (onlySaved && !savedIds.has(Number(slot.animeId))) return false;
@@ -63,7 +66,7 @@ export default function CalendarPage() {
         </span>
         <h1>Weekly airing calendar</h1>
         <p style={{ color: 'var(--text-2)', margin: '6px 0 0', maxWidth: 620 }}>
-          {data?.total || 0} scheduled broadcasts served directly from Hekomi&apos;s snapshot — always fast, with local time conversion.
+          {data?.total || 0} scheduled broadcasts served directly from Hekomi&apos;s snapshot — always fast, with local time conversion and Google/Apple `.ics` export.
         </p>
       </div>
 
@@ -98,14 +101,19 @@ export default function CalendarPage() {
             style={{ width: '100%', height: 40, padding: '0 12px 0 36px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)' }}
           />
         </div>
-        <button
-          type="button"
-          className={`btn btn-sm${onlySaved ? ' btn-mint' : ''}`}
-          onClick={() => setOnlySaved((v) => !v)}
-          aria-pressed={onlySaved}
-        >
-          {onlySaved ? 'Showing my shelf only' : 'Filter: My shelf'}
-        </button>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <button
+            type="button"
+            className={`btn btn-sm${onlySaved ? ' btn-mint' : ''}`}
+            onClick={() => setOnlySaved((v) => !v)}
+            aria-pressed={onlySaved}
+          >
+            {onlySaved ? 'Showing my shelf only' : 'Filter: My shelf'}
+          </button>
+          <a href={icsHref} download="hekomi-anime-schedule.ics" className="btn btn-sm">
+            <CalendarPlus size={14} /> {onlySaved && savedIds.size > 0 ? 'Export My Shelf (.ics)' : 'Export Schedule (.ics)'}
+          </a>
+        </div>
       </div>
 
       {!data ? (

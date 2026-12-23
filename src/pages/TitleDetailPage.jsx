@@ -13,6 +13,7 @@ import { apiJson, coverSrc, formatScore, formatSeason, formatStatus, mediaUrl } 
 import { useApp } from '../lib/library.jsx';
 import { usePageSeo } from '../lib/usePageSeo.js';
 import MediaCard from '../components/MediaCard.jsx';
+import { EpisodeJournalTab, MangaGuideTab, ThemesTab, WatchOrderTab } from '../components/TitleExtrasTabs.jsx';
 
 const ANIME_STATUS_OPTIONS = [
   { value: 'watching', label: 'Watching' },
@@ -222,6 +223,22 @@ export default function TitleDetailPage({ mediaType }) {
                     </div>
                   </label>
                 </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6, borderTop: '1px solid var(--line)' }}>
+                  <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                    {mediaType === 'manga' ? 'REREADS' : 'REWATCHES'}: <strong style={{ color: 'var(--text)' }}>{saved.rewatches || 0}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      upsertLibraryItem(mediaType, item, { rewatches: (saved.rewatches || 0) + 1 });
+                      notify(`Logged rewatch #${(saved.rewatches || 0) + 1}!`);
+                    }}
+                  >
+                    +1 rewatch
+                  </button>
+                </div>
               </>
             ) : (
               <button
@@ -389,6 +406,37 @@ export default function TitleDetailPage({ mediaType }) {
             >
               Overview
             </button>
+            {mediaType === 'anime' && (
+              <>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'watch-order'}
+                  className={tab === 'watch-order' ? 'active' : ''}
+                  onClick={() => setTab('watch-order')}
+                >
+                  Watch Order
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'themes'}
+                  className={tab === 'themes' ? 'active' : ''}
+                  onClick={() => setTab('themes')}
+                >
+                  OP / ED Themes
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'guide'}
+                  className={tab === 'guide' ? 'active' : ''}
+                  onClick={() => setTab('guide')}
+                >
+                  Manga &amp; Filler Guide
+                </button>
+              </>
+            )}
             {mediaType === 'manga' && item.mangadexId && (
               <button
                 type="button"
@@ -400,7 +448,27 @@ export default function TitleDetailPage({ mediaType }) {
                 Official Chapters (MangaDex)
               </button>
             )}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'journal'}
+              className={tab === 'journal' ? 'active' : ''}
+              onClick={() => setTab('journal')}
+            >
+              Episode Journal
+            </button>
           </div>
+
+          {tab === 'watch-order' && mediaType === 'anime' && <WatchOrderTab animeId={item.id} />}
+          {tab === 'themes' && mediaType === 'anime' && <ThemesTab animeId={item.id} />}
+          {tab === 'guide' && mediaType === 'anime' && <MangaGuideTab animeId={item.id} />}
+          {tab === 'journal' && (
+            <EpisodeJournalTab
+              mediaType={mediaType}
+              itemId={item.id}
+              currentProgress={saved?.progress || 0}
+            />
+          )}
 
           {tab === 'overview' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 import { apiJson } from '../lib/api.js';
+import { playSfx } from '../lib/audio.js';
 import { usePageSeo } from '../lib/usePageSeo.js';
 
 export default function ReaderPage() {
@@ -18,6 +19,15 @@ export default function ReaderPage() {
   const [mode, setMode] = useState('strip'); // strip | single
   const [fitHeight, setFitHeight] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
+
+  const flipPage = (delta) => {
+    setPageIndex((i) => {
+      const max = Math.max(0, (data?.pages?.length || 1) - 1);
+      const next = Math.max(0, Math.min(max, i + delta));
+      if (next !== i) playSfx('page');
+      return next;
+    });
+  };
 
   useEffect(() => {
     let active = true;
@@ -39,8 +49,8 @@ export default function ReaderPage() {
   useEffect(() => {
     if (mode !== 'single' || !data?.pages?.length) return;
     const onKey = (e) => {
-      if (e.key === 'ArrowRight') setPageIndex((i) => Math.min(data.pages.length - 1, i + 1));
-      if (e.key === 'ArrowLeft') setPageIndex((i) => Math.max(0, i - 1));
+      if (e.key === 'ArrowRight') flipPage(1);
+      if (e.key === 'ArrowLeft') flipPage(-1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -105,12 +115,12 @@ export default function ReaderPage() {
             <img
               src={data.pages[pageIndex]?.url}
               alt={`Page ${pageIndex + 1}`}
-              onClick={() => setPageIndex((i) => (i + 1 < data.pages.length ? i + 1 : i))}
+              onClick={() => flipPage(1)}
               style={{ cursor: 'pointer' }}
             />
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button type="button" className="btn" disabled={pageIndex <= 0} onClick={() => setPageIndex((i) => i - 1)}>
+            <button type="button" className="btn" disabled={pageIndex <= 0} onClick={() => flipPage(-1)}>
               <ChevronLeft size={16} /> Previous
             </button>
             <span className="mono">
@@ -120,7 +130,7 @@ export default function ReaderPage() {
               type="button"
               className="btn btn-primary"
               disabled={pageIndex >= data.pages.length - 1}
-              onClick={() => setPageIndex((i) => i + 1)}
+              onClick={() => flipPage(1)}
             >
               Next <ChevronRight size={16} />
             </button>
