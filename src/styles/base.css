@@ -20,10 +20,7 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  background:
-    radial-gradient(ellipse 68% 44% at 12% -6%, var(--glow-violet), transparent 64%),
-    radial-gradient(ellipse 52% 40% at 92% 8%, var(--glow-mint), transparent 62%),
-    var(--bg);
+  background: var(--bg);
   color: var(--text);
   overflow-x: clip;
 }
@@ -46,7 +43,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--violet);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -61,7 +58,7 @@ h3,
 h4 {
   font-family: var(--font-display);
   margin: 0;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
   line-height: 1.08;
 }
 
@@ -76,75 +73,70 @@ h4 {
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  font-weight: 500;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
-  color: var(--mint);
+  color: var(--muted);
 }
 
 .eyebrow-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--mint);
-  box-shadow: 0 0 10px var(--mint);
+  display: none;
 }
 
 .container {
   width: 100%;
-  max-width: 1380px;
+  max-width: 1360px;
   margin: 0 auto;
   padding: 0 28px;
 }
 
 .page-main {
   padding-top: 24px;
-  padding-bottom: 96px;
-  min-height: calc(100dvh - 150px);
+  padding-bottom: 92px;
+  min-height: calc(100dvh - 140px);
 }
 
-/* Reusable buttons */
+/* Crisp flat editorial buttons */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 15px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
   font-weight: 600;
-  font-size: 14px;
+  font-size: 13.5px;
   white-space: nowrap;
-  transition: transform 0.18s var(--ease-out), border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .btn:hover {
   border-color: var(--line-strong);
   background: var(--surface-2);
-  transform: translateY(-1px);
 }
 
-.btn:active {
-  transform: translateY(0);
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .btn-primary {
-  background: var(--violet);
-  border-color: var(--violet);
-  color: var(--violet-ink);
-  box-shadow: 0 8px 24px var(--glow-violet);
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
 }
 
 .btn-primary:hover {
-  background: var(--violet-strong);
-  border-color: var(--violet-strong);
-  color: var(--violet-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .btn-mint {
@@ -154,7 +146,7 @@ h4 {
 }
 
 .btn-mint:hover {
-  filter: brightness(1.06);
+  filter: brightness(1.05);
   background: var(--mint);
   border-color: var(--mint);
   color: var(--mint-ink);
@@ -163,84 +155,62 @@ h4 {
 .btn-ghost {
   background: transparent;
   border-color: transparent;
+  color: var(--text-2);
 }
 
 .btn-ghost:hover {
   background: var(--surface-2);
-  border-color: var(--line);
+  color: var(--text);
 }
 
 .btn-sm {
   min-height: 32px;
-  padding: 0 12px;
-  font-size: 13px;
-  border-radius: 10px;
+  padding: 0 11px;
+  font-size: 12.5px;
 }
 
 .btn-icon {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   padding: 0;
 }
 
-/* Badges & chips */
+/* Crisp sharp tags (no puffy pill bloat) */
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--line);
-  background: var(--surface-2);
+  background: var(--surface);
   color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .pill-violet {
-  border-color: rgba(185, 162, 255, 0.32);
-  background: rgba(185, 162, 255, 0.14);
+  border-color: color-mix(in srgb, var(--violet) 38%, var(--line));
   color: var(--violet);
 }
 
 .pill-mint {
-  border-color: rgba(123, 228, 204, 0.34);
-  background: rgba(123, 228, 204, 0.14);
+  border-color: color-mix(in srgb, var(--mint) 40%, var(--line));
   color: var(--mint);
 }
 
 .pill-amber {
-  border-color: rgba(244, 203, 119, 0.35);
-  background: rgba(244, 203, 119, 0.14);
+  border-color: color-mix(in srgb, var(--amber) 40%, var(--line));
   color: var(--amber);
 }
 
-.pill-sakura {
-  border-color: rgba(244, 159, 194, 0.35);
-  background: rgba(244, 159, 194, 0.14);
-  color: var(--sakura);
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* Skeleton shimmer */
 .skeleton {
-  background: linear-gradient(110deg, var(--surface) 25%, var(--surface-2) 45%, var(--surface) 65%);
-  background-size: 220% 100%;
-  animation: hekomiShimmer 1.4s ease-in-out infinite;
-  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: hekomiShimmer 1.3s linear infinite;
+  border-radius: var(--radius-sm);
 }
 
 @keyframes hekomiShimmer {
@@ -254,7 +224,7 @@ h4 {
   }
   .page-main {
     padding-top: 16px;
-    padding-bottom: 120px;
+    padding-bottom: 124px;
   }
 }
 

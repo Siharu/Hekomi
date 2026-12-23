@@ -54,6 +54,8 @@ function cleanSynopsis(html) {
     .trim();
 }
 
+const SEASON_ORDER = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
+
 function getCurrentSeason(now = new Date()) {
   const m = now.getUTCMonth() + 1;
   const year = now.getUTCFullYear();
@@ -61,6 +63,14 @@ function getCurrentSeason(now = new Date()) {
   if (m <= 6) return { season: 'SPRING', year };
   if (m <= 9) return { season: 'SUMMER', year };
   return { season: 'FALL', year };
+}
+
+function shiftSeason({ season, year }, delta) {
+  const idx = SEASON_ORDER.indexOf(season);
+  const total = year * 4 + idx + delta;
+  const nextYear = Math.floor(total / 4);
+  const nextSeason = SEASON_ORDER[((total % 4) + 4) % 4];
+  return { season: nextSeason, year: nextYear };
 }
 
 async function anilistQuery(query, variables = {}, attempt = 0) {
@@ -296,13 +306,24 @@ async function fetchManamiDatabase() {
 }
 
 async function fetchAniListAnime(manamiByAniListId) {
-  const { season, year } = getCurrentSeason();
+  const current = getCurrentSeason();
+  const prev1 = shiftSeason(current, -1);
+  const prev2 = shiftSeason(current, -2);
+  const next1 = shiftSeason(current, 1);
+  const next2 = shiftSeason(current, 2);
+
+  const seasonalQuery = `query ($p:Int, $s:MediaSeason, $y:Int){ Page(page:$p, perPage:50){ media(type:ANIME, season:$s, seasonYear:$y, sort:POPULARITY_DESC, isAdult:false){ ${ANIME_FIELDS} } } }`;
+
   const batches = [
     { label: 'trending', query: `query ($p:Int){ Page(page:$p, perPage:50){ media(type:ANIME, sort:TRENDING_DESC, isAdult:false){ ${ANIME_FIELDS} } } }`, pages: [1, 2] },
-    { label: 'popular', query: `query ($p:Int){ Page(page:$p, perPage:50){ media(type:ANIME, sort:POPULARITY_DESC, isAdult:false){ ${ANIME_FIELDS} } } }`, pages: [1, 2, 3] },
+    { label: 'popular', query: `query ($p:Int){ Page(page:$p, perPage:50){ media(type:ANIME, sort:POPULARITY_DESC, isAdult:false){ ${ANIME_FIELDS} } } }`, pages: [1, 2] },
     { label: 'top-rated', query: `query ($p:Int){ Page(page:$p, perPage:50){ media(type:ANIME, sort:SCORE_DESC, isAdult:false){ ${ANIME_FIELDS} } } }`, pages: [1, 2] },
     { label: 'airing', query: `query ($p:Int){ Page(page:$p, perPage:50){ media(type:ANIME, status:RELEASING, sort:POPULARITY_DESC, isAdult:false){ ${ANIME_FIELDS} } } }`, pages: [1, 2] },
-    { label: `seasonal-${season}-${year}`, query: `query ($p:Int, $s:MediaSeason, $y:Int){ Page(page:$p, perPage:50){ media(type:ANIME, season:$s, seasonYear:$y, sort:POPULARITY_DESC, isAdult:false){ ${ANIME_FIELDS} } } }`, pages: [1], vars: { s: season, y: year } },
+    { label: `current-${current.season}-${current.year}`, query: seasonalQuery, pages: [1], vars: { s: current.season, y: current.year } },
+    { label: `past-${prev1.season}-${prev1.year}`, query: seasonalQuery, pages: [1], vars: { s: prev1.season, y: prev1.year } },
+    { label: `past-${prev2.season}-${prev2.year}`, query: seasonalQuery, pages: [1], vars: { s: prev2.season, y: prev2.year } },
+    { label: `future-${next1.season}-${next1.year}`, query: seasonalQuery, pages: [1], vars: { s: next1.season, y: next1.year } },
+    { label: `future-${next2.season}-${next2.year}`, query: seasonalQuery, pages: [1], vars: { s: next2.season, y: next2.year } },
   ];
 
   const byId = new Map();
@@ -556,12 +577,20 @@ async function main() {
 
   const animeGenres = [...new Set(anime.flatMap((a) => a.genres || []))].sort();
   const mangaGenres = [...new Set(manga.flatMap((m) => m.genres || []))].sort();
-  const { season, year } = getCurrentSeason();
+  const current = getCurrentSeason();
+  const seasons = {
+    past: [shiftSeason(current, -1), shiftSeason(current, -2), shiftSeason(current, -3)],
+    current,
+    future: [shiftSeason(current, 1), shiftSeason(current, 2)],
+  };
+  const years = [...new Set(anime.map((a) => a.seasonYear).filter(Boolean))].sort((a, b) => b - a);
 
   const meta = {
     generatedAt: new Date().toISOString(),
-    season,
-    seasonYear: year,
+    season: current.season,
+    seasonYear: current.year,
+    seasons,
+    years,
     counts: {
       anime: anime.length,
       animeIndex: extraIndex.length,

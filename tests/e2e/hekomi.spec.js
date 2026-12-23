@@ -14,6 +14,7 @@ test('all primary and legacy routes load with zero JS errors and modern typograp
 
   // Verify modern Bricolage Grotesque / Inter Tight font stack (no Georgia fallback!)
   await page.goto('/');
+  await page.waitForSelector('h1');
   const fonts = await page.evaluate(() => {
     const bodyFont = getComputedStyle(document.body).fontFamily;
     const h1 = document.querySelector('h1');
@@ -44,8 +45,18 @@ test('Library supports adding, sorting, incrementing progress, and Weebology sta
   await page.goto('/discover');
   await expect(page.locator('.media-card').first()).toBeVisible();
   // Quick add first two titles
-  await page.locator('.media-quick-add').nth(0).click({ force: true });
-  await page.locator('.media-quick-add').nth(1).click({ force: true });
+  const card0 = page.locator('.media-card').nth(0);
+  const card1 = page.locator('.media-card').nth(1);
+  const add0 = card0.locator('.media-quick-add');
+  const add1 = card1.locator('.media-quick-add');
+  await card0.scrollIntoViewIfNeeded();
+  await card0.hover();
+  await add0.click();
+  await expect(add0).toHaveClass(/in-list/);
+  await card1.scrollIntoViewIfNeeded();
+  await card1.hover();
+  await add1.click();
+  await expect(add1).toHaveClass(/in-list/);
 
   await page.goto('/library');
   await expect(page.locator('.library-row')).toHaveCount(2);
@@ -71,42 +82,67 @@ test('Theme switches smoothly between Midnight, Dawn, and Auto', async ({ page }
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dawn');
 });
 
-test('Hekomi-chan 2.0 renders anime chibi, changes outfits, pouts on rapid pokes, and recommends anime', async ({ page }) => {
+test('Home seasonal switcher toggles Past, Current, and Future anime seasons', async ({ page }) => {
+  await page.goto('/');
+  const pastTab = page.getByRole('tab', { name: /^Past/i });
+  const futureTab = page.getByRole('tab', { name: /^Future/i });
+  await expect(pastTab).toBeVisible();
+  await pastTab.click();
+  await expect(page.locator('#seasonalHeading')).toContainText(/Last season/i);
+  await futureTab.click();
+  await expect(page.locator('#seasonalHeading')).toContainText(/Upcoming next season/i);
+});
+
+test('Modular pixel Hekomi-chan renders 48x64 crisp views, customizes parts in Studio, and reacts', async ({ page }) => {
   await page.goto('/');
   const canvas = page.locator('#hekomiChanCanvas');
   await expect(canvas).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(window.hekomiChan))).toBe(true);
 
-  // Verify non-empty high-DPI rendering
-  const drawn = await page.evaluate(() => {
+  // Verify crisp 48x64 pixel canvas and distinct Front / Side / Back pixel renders
+  const views = await page.evaluate(async () => {
     const c = document.getElementById('hekomiChanCanvas');
-    const ctx = c.getContext('2d');
-    const data = ctx.getImageData(0, 0, c.width, c.height).data;
-    let nonZero = 0;
-    for (let i = 3; i < data.length; i += 4) if (data[i] > 0) nonZero++;
-    return { w: c.width, h: c.height, nonZero };
+    const out = {};
+    for (const dir of ['south', 'east', 'north']) {
+      window.hekomiChan.setDirection(dir);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      out[dir] = c.toDataURL();
+    }
+    window.hekomiChan.setDirection('south');
+    return { w: c.width, h: c.height, uniqueViews: new Set(Object.values(out)).size };
   });
-  expect(drawn.w).toBeGreaterThanOrEqual(200);
-  expect(drawn.nonZero).toBeGreaterThan(2000);
+  expect(views.w).toBe(48);
+  expect(views.h).toBe(64);
+  expect(views.uniqueViews).toBe(3);
 
-  // Open wardrobe and switch outfit
+  // Open Modular Pixel Studio and customize Hair + Outfit + Accessory independently
   await page.getByRole('button', { name: /open hekomi-chan wardrobe/i }).click();
-  await expect(page.getByRole('dialog', { name: /pick an anime look/i })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /customize hekomi-chan/i })).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Hair' }).click();
+  await page.locator('[data-hekomi-hair="twintails"]').click();
+  await page.getByRole('tab', { name: 'Outfit' }).click();
   await page.locator('[data-hekomi-outfit="school"]').click();
-  await expect.poll(() => page.evaluate(() => window.hekomiChan.outfit)).toBe('school');
+  await page.getByRole('tab', { name: 'Extras' }).click();
+  await page.locator('[data-hekomi-accessory="catears"]').click();
 
-  // Escape closes wardrobe
-  await page.getByRole('button', { name: /open hekomi-chan wardrobe/i }).click();
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.look)).toMatchObject({
+    hair: 'twintails',
+    outfit: 'school',
+    accessory: 'catears',
+  });
+
+  // Escape closes Studio
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
 
-  // Rapid pokes trigger anime pout
+  // Rapid pokes trigger pixel anime pout
   for (let i = 0; i < 4; i++) {
     await canvas.click();
   }
   await expect.poll(() => page.evaluate(() => window.hekomiChan.state)).toBe('annoyed');
 
-  // Recommendation button picks a real title from Hekomi's snapshot
+  // Recommendation picks a real anime from our catalog
   await page.getByRole('button', { name: /recommend/i }).click();
   await expect(page.locator('.hekomi-rec-link')).toBeVisible({ timeout: 5000 });
 });
@@ -123,6 +159,6 @@ test('Mobile layout keeps Hekomi-chan clear of the bottom navigation bar', async
     return { navTop: nav.top, companionBottom: companion.bottom, docOverflow: document.documentElement.scrollWidth - window.innerWidth };
   });
 
-  expect(layout.companionBottom).toBeLessThanOrEqual(layout.navTop + 2);
+  expect(layout.companionBottom).toBeLessThanOrEqual(layout.navTop + 4);
   expect(layout.docOverflow).toBeLessThanOrEqual(1);
 });

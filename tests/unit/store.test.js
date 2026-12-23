@@ -30,11 +30,14 @@ describe('Self-owned Hekomi data store', () => {
     }
   });
 
-  it('builds complete home data and Monday-first 7-day calendar', () => {
+  it('builds complete home data with past/current/future seasons and 7-day calendar', () => {
     const home = store.getHomeData();
     expect(home.spotlight.length).toBeGreaterThan(0);
     expect(home.trendingAnime.length).toBeGreaterThan(0);
     expect(home.popularManga.length).toBeGreaterThan(0);
+    expect(home.seasonal.past.items.length).toBeGreaterThan(0);
+    expect(home.seasonal.current.items.length).toBeGreaterThan(0);
+    expect(home.seasonal.future.items.length).toBeGreaterThan(0);
 
     const cal = store.getCalendarData();
     expect(cal.days).toHaveLength(7);

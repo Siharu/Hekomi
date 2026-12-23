@@ -1,52 +1,59 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { EyeOff, Shirt, Sparkles, X } from 'lucide-react';
+import { BookOpen, EyeOff, Shirt, Sparkles } from 'lucide-react';
 import { apiJson } from '../../lib/api.js';
-import { CANVAS_H, CANVAS_W, WARDROBE, drawHekomiChan } from './renderer.js';
+import { DEFAULT_LOOK, PRESETS } from './palettes.js';
+import { PIXEL_H, PIXEL_W, renderHekomiPixel } from './renderer.js';
+import WardrobeStudio from './WardrobeStudio.jsx';
 import './hekomi-chan.css';
 
-const OUTFIT_KEY = 'hekomi_wardrobe_v2';
+const LOOK_KEY = 'hekomi_modular_look_v1';
 const HIDDEN_KEY = 'hekomi_hidden_v2';
 
 function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
+function loadLook() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null');
+    if (raw && typeof raw === 'object') return { ...DEFAULT_LOOK, ...raw };
+  } catch {}
+  return { ...DEFAULT_LOOK };
+}
+
 function getTimeGreeting() {
   const h = new Date().getHours();
-  if (h >= 0 && h < 5) return 'Still awake after hours? Let’s watch just one more episode~';
-  if (h < 12) return 'Ohayou! Ready to check what aired today?';
-  if (h < 18) return 'Afternoon break! Want an anime recommendation?';
-  return 'Evening! The night is perfect for anime and manga.';
+  if (h >= 0 && h < 5) return 'Still up after hours? Just one more episode~';
+  if (h < 12) return 'Ohayou! Checking what aired today?';
+  if (h < 18) return 'Afternoon break! Try customizing my look in the studio.';
+  return 'Evening! Good time to browse this season or next season.';
 }
 
 function getPageLines(pathname) {
   if (pathname.startsWith('/discover')) {
     return [
-      'Ooh, over 2,700 anime in our own index!',
-      'Shall we find a hidden gem together?',
-      'Filter by genre and I’ll help you pick~',
+      '2,700+ anime right in our own snapshot!',
+      'Try switching between Past, Current, and Future seasons~',
+      'Let’s find an underrated gem.',
     ];
   }
   if (pathname.startsWith('/calendar')) {
     return [
-      'Checking tonight’s broadcasts?',
-      'Don’t miss your favorite weekly episode!',
-      'JST schedule is right here — no waiting on external sites.',
+      'Weekly JST broadcast grid is ready.',
+      'Anything from your shelf airing today?',
     ];
   }
   if (pathname.startsWith('/library') || pathname.startsWith('/anime') || pathname.startsWith('/manga')) {
     return [
-      'Your shelf has great taste, honestly!',
-      'Keeping everything tidy? Proud of you~',
-      'Psst… click the ✦ button if you want a pick!',
+      'Your shelf has great taste!',
+      'Hover over my hair for headpats, or drag me around~',
     ];
   }
   return [
     getTimeGreeting(),
-    'Heya! You can drag me around or pat my head~',
-    'Click the hanger icon to change my outfit!',
-    'Stories wait patiently for you here.',
+    'Click the shirt icon to mix & match my hair, eyes, and outfit!',
+    'Hover my hair for headpats, or pick me up~',
   ];
 }
 
@@ -63,46 +70,36 @@ export default function HekomiChan() {
       return false;
     }
   });
-  const [outfit, setOutfit] = useState(() => {
-    try {
-      const saved = localStorage.getItem(OUTFIT_KEY);
-      return saved && WARDROBE[saved] ? saved : 'lazy';
-    } catch {
-      return 'lazy';
-    }
-  });
-  const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [look, setLook] = useState(loadLook);
+  const [studioOpen, setStudioOpen] = useState(false);
   const [speech, setSpeech] = useState({ visible: false, text: '', rec: null, kicker: 'HEKOMI-CHAN' });
   const [stageClass, setStageClass] = useState({ sleeping: false, dragging: false, faceLeft: false });
 
-  // Mutable animation & AI brain state kept in a ref for smooth 60fps rendering without React re-renders
   const brainRef = useRef({
     x: 0,
     y: 0,
     target: null,
-    state: 'idle', // idle | walk | greet | annoyed | headpat | drag | dizzy | eat | sleep | perch | recommend
+    state: 'idle', // idle | walk | greet | annoyed | headpat | drag | dizzy | eat | read | sleep | recommend
     direction: 'south',
     expression: 'normal',
-    outfit: 'lazy',
+    look: loadLook(),
     walkPhase: 0,
     stateUntil: 0,
     nextBlink: 0,
-    blinkStart: 0,
-    blinkDur: 160,
+    blinkUntil: 0,
     gazeX: 0,
     gazeY: 0,
     targetGazeX: 0,
     targetGazeY: 0,
-    ahogeAngle: 0,
-    ahogeVel: 0,
+    ahogeFrame: 0,
     hairSway: 0,
     hopY: 0,
     hopVel: 0,
     emote: null,
     emoteStart: 0,
-    emoteDur: 1100,
+    emoteDur: 1200,
     pokeTimestamps: [],
-    headpatHoverMs: 0,
+    headpatMs: 0,
     lastHeadpatSpeech: 0,
     speechUntil: 0,
     dragging: false,
@@ -114,11 +111,11 @@ export default function HekomiChan() {
   });
 
   useEffect(() => {
-    brainRef.current.outfit = outfit;
+    brainRef.current.look = look;
     try {
-      localStorage.setItem(OUTFIT_KEY, outfit);
+      localStorage.setItem(LOOK_KEY, JSON.stringify(look));
     } catch {}
-  }, [outfit]);
+  }, [look]);
 
   useEffect(() => {
     brainRef.current.pathname = location.pathname;
@@ -130,27 +127,14 @@ export default function HekomiChan() {
     } catch {}
   }, [hidden]);
 
-  // Close wardrobe on Escape
-  useEffect(() => {
-    if (!wardrobeOpen) return;
-    const onKey = (e) => {
-      if (e.key === 'Escape') setWardrobeOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [wardrobeOpen]);
-
-  const say = (text, { duration = 5600, rec = null, kicker = 'HEKOMI-CHAN' } = {}) => {
-    const now = performance.now();
-    brainRef.current.speechUntil = now + duration;
+  const say = (text, { duration = 5400, rec = null, kicker = 'HEKOMI-CHAN' } = {}) => {
+    brainRef.current.speechUntil = performance.now() + duration;
     setSpeech({ visible: true, text, rec, kicker });
   };
 
-  const triggerEmote = (type, impulse = 0.25) => {
-    const b = brainRef.current;
-    b.emote = type;
-    b.emoteStart = performance.now();
-    b.ahogeVel += impulse;
+  const triggerEmote = (type) => {
+    brainRef.current.emote = type;
+    brainRef.current.emoteStart = performance.now();
   };
 
   const recommendAnime = async () => {
@@ -159,9 +143,9 @@ export default function HekomiChan() {
     b.expression = 'starry';
     b.direction = 'south';
     b.stateUntil = performance.now() + 9000;
-    b.hopVel = -260;
-    triggerEmote('sparkle', 0.55);
-    say('Ooh! Let me pick something good from our catalog…', { duration: 4000, kicker: 'PICKING' });
+    b.hopVel = -115;
+    triggerEmote('sparkle');
+    say('Checking Hekomi’s catalog for a pick…', { duration: 4000, kicker: 'PICKING' });
 
     try {
       if (!b.airingPool.length) {
@@ -170,7 +154,7 @@ export default function HekomiChan() {
       }
       if (b.airingPool.length) {
         const chosen = pick(b.airingPool);
-        say(`Have you tried "${chosen.title}"?`, {
+        say(`Have you watched "${chosen.title}"?`, {
           duration: 8500,
           kicker: 'RECOMMENDATION',
           rec: { title: `Open ${chosen.title} ↗`, href: `/anime/${chosen.id}-${chosen.slug}` },
@@ -178,38 +162,48 @@ export default function HekomiChan() {
         return;
       }
     } catch {}
-    say('Check out the Discover tab — thousands of titles are waiting!', { duration: 6000 });
+    say('Check the Discover page — thousands of titles are indexed locally!', { duration: 6000 });
   };
 
-  // Main animation & autonomy loop
+  const startReadingManga = () => {
+    const b = brainRef.current;
+    b.state = 'read';
+    b.expression = 'normal';
+    b.direction = 'south';
+    b.stateUntil = performance.now() + 8000;
+    setStageClass((s) => ({ ...s, sleeping: false, faceLeft: false }));
+    triggerEmote('note');
+    say(pick(['Shh… getting to the best chapter!', 'Just one more volume~', 'Ooh, plot twist!']), {
+      duration: 5000,
+      kicker: 'READING',
+    });
+  };
+
   useEffect(() => {
     if (hidden || isReadingRoom) return;
     const canvas = canvasRef.current;
     const root = rootRef.current;
     if (!canvas || !root) return;
 
+    canvas.width = PIXEL_W;
+    canvas.height = PIXEL_H;
     const ctx = canvas.getContext('2d', { alpha: true });
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = CANVAS_W * dpr;
-    canvas.height = CANVAS_H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
 
     const b = brainRef.current;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     const getBounds = () => {
       const mobile = window.innerWidth <= 760;
-      const w = mobile ? 132 : 176;
-      const h = mobile ? 164 : 212;
-      const bottomPad = mobile ? 88 : 16;
+      const w = mobile ? 128 : 156;
+      const h = mobile ? 162 : 196;
+      const bottomPad = mobile ? 66 : 12;
       return {
         mobile,
-        minX: 12,
-        maxX: Math.max(12, window.innerWidth - w - 12),
-        minY: 76,
-        maxY: Math.max(76, window.innerHeight - h - bottomPad),
-        w,
-        h,
+        minX: 10,
+        maxX: Math.max(10, window.innerWidth - w - 10),
+        minY: 66,
+        maxY: Math.max(66, window.innerHeight - h - bottomPad),
       };
     };
 
@@ -221,31 +215,28 @@ export default function HekomiChan() {
       root.classList.toggle('bubble-right', b.x < 170);
     };
 
-    // Place initially in bottom-right clear corner
-    const initBounds = getBounds();
-    b.x = initBounds.maxX - (initBounds.mobile ? 4 : 18);
-    b.y = initBounds.maxY;
+    const init = getBounds();
+    b.x = init.maxX - (init.mobile ? 2 : 16);
+    b.y = init.maxY;
     b.state = 'idle';
     b.expression = 'normal';
     b.direction = 'south';
-    b.nextBlink = performance.now() + 2200;
-    b.stateUntil = performance.now() + 5500;
+    b.nextBlink = performance.now() + 2400;
+    b.stateUntil = performance.now() + 5800;
     applyPos();
 
-    // Greeting on first mount
-    say(getTimeGreeting(), { duration: 5500, kicker: 'HEKOMI-CHAN' });
+    say(getTimeGreeting(), { duration: 5200, kicker: 'HEKOMI-CHAN' });
 
     const onPointerMove = (e) => {
       const rect = canvas.getBoundingClientRect();
       const cx = rect.left + rect.width * 0.5;
-      const cy = rect.top + rect.height * 0.38;
+      const cy = rect.top + rect.height * 0.36;
       const dx = e.clientX - cx;
       const dy = e.clientY - cy;
       const dist = Math.hypot(dx, dy) || 1;
-      const clamped = Math.min(1, dist / 260);
       const flip = b.direction === 'west' ? -1 : 1;
-      b.targetGazeX = (dx / dist) * clamped * flip;
-      b.targetGazeY = (dy / dist) * clamped;
+      b.targetGazeX = (dx / dist) * flip;
+      b.targetGazeY = dy / dist;
 
       if (b.dragging) {
         b.dragMoved = true;
@@ -255,31 +246,30 @@ export default function HekomiChan() {
         return;
       }
 
-      // Head-pat detection: pointer moving gently across the top crown of her head!
+      // Head-pat zone (upper hair crown)
       const inCrown =
         e.clientX >= rect.left + rect.width * 0.22 &&
         e.clientX <= rect.right - rect.width * 0.22 &&
-        e.clientY >= rect.top + rect.height * 0.06 &&
-        e.clientY <= rect.top + rect.height * 0.32;
+        e.clientY >= rect.top + rect.height * 0.1 &&
+        e.clientY <= rect.top + rect.height * 0.34;
       if (inCrown && !b.dragging && b.state !== 'sleep' && b.state !== 'walk') {
-        b.headpatHoverMs += 24;
-        b.ahogeVel += (Math.random() - 0.5) * 0.25;
-        if (b.headpatHoverMs > 180) {
+        b.headpatMs += 26;
+        if (b.headpatMs > 180) {
           b.state = 'headpat';
           b.expression = 'headpat';
           b.direction = 'south';
           b.stateUntil = performance.now() + 1200;
           if (performance.now() - b.lastHeadpatSpeech > 4500) {
             b.lastHeadpatSpeech = performance.now();
-            triggerEmote('heart', 0.4);
-            say(pick(['Ehehe~ headpats are the best!', 'Nyaa~ don’t stop…', 'My hair is gonna get messy~ ♡']), {
+            triggerEmote('heart');
+            say(pick(['Ehehe~ headpats!', 'Nyaa~ careful with my ahoge!', 'That feels nice~ ♡']), {
               duration: 3800,
               kicker: 'HEADPAT ♡',
             });
           }
         }
       } else {
-        b.headpatHoverMs = Math.max(0, b.headpatHoverMs - 10);
+        b.headpatMs = Math.max(0, b.headpatMs - 10);
       }
     };
 
@@ -288,15 +278,13 @@ export default function HekomiChan() {
       b.dragging = false;
       setStageClass((s) => ({ ...s, dragging: false }));
       if (b.dragMoved) {
-        // Cute dizzy landing after being dropped!
         b.state = 'dizzy';
         b.expression = 'dizzy';
         b.direction = 'south';
-        b.hopVel = -160;
-        b.ahogeVel += 0.9;
-        b.stateUntil = performance.now() + 2100;
-        triggerEmote('sweat', 0.6);
-        say(pick(['Whoa—! Everything is spinning…', 'Hmph! Give me a warning before lifting me!', 'Oof, safe landing!']), {
+        b.hopVel = -80;
+        b.stateUntil = performance.now() + 2000;
+        triggerEmote('sweat');
+        say(pick(['Whoa—! Everything is spinning…', 'Give me a warning before lifting me!', 'Safe pixel landing!']), {
           duration: 4200,
           kicker: 'DIZZY',
         });
@@ -304,22 +292,24 @@ export default function HekomiChan() {
     };
 
     const onResize = () => applyPos();
-
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('resize', onResize, { passive: true });
 
-    // Expose clean test/debug controller on window.hekomiChan
+    // Clean API on window.hekomiChan for testing & scripting
     window.hekomiChan = {
-      get outfit() { return b.outfit; },
+      get look() { return b.look; },
+      get outfit() { return b.look.outfit; },
       get state() { return b.state; },
       get direction() { return b.direction; },
-      setOutfit: (name) => {
-        if (WARDROBE[name]) {
-          setOutfit(name);
-          b.outfit = name;
-        }
+      setLook: (patch) => {
+        setLook((prev) => {
+          const next = { ...prev, ...patch };
+          b.look = next;
+          return next;
+        });
       },
+      setOutfit: (outfit) => window.hekomiChan.setLook({ outfit }),
       setDirection: (dir) => {
         if (['north', 'south', 'east', 'west'].includes(dir)) {
           b.direction = dir;
@@ -333,35 +323,30 @@ export default function HekomiChan() {
         b.direction = 'south';
         b.stateUntil = performance.now() + 14000;
         setStageClass((s) => ({ ...s, sleeping: true, faceLeft: false }));
-        say('Zzz… wake me when the next episode drops…', { duration: 6000, kicker: 'NAPPING' });
+        say('Zzz… wake me for the next episode…', { duration: 6000, kicker: 'NAPPING' });
       },
       snack: () => {
         b.state = 'eat';
         b.expression = 'eating';
         b.direction = 'south';
         b.stateUntil = performance.now() + 5500;
-        setStageClass((s) => ({ ...s, sleeping: false }));
-        triggerEmote('note', 0.35);
+        setStageClass((s) => ({ ...s, sleeping: false, faceLeft: false }));
+        triggerEmote('note');
         say('Onigiri break! Want a bite?', { duration: 5000, kicker: 'SNACKING' });
       },
+      read: startReadingManga,
       recommend: recommendAnime,
-      openWardrobe: () => setWardrobeOpen(true),
+      openStudio: () => setStudioOpen(true),
     };
-
-    let rafId = 0;
-    let lastTime = performance.now();
 
     const pickNextAction = (now) => {
       const bounds = getBounds();
       setStageClass((s) => ({ ...s, sleeping: false }));
 
-      // Stay docked on mobile so we never interfere with touch targets
       if (bounds.mobile) {
         const roll = Math.random();
-        if (roll < 0.22) {
-          window.hekomiChan.snack();
-          return;
-        }
+        if (roll < 0.25) return startReadingManga();
+        if (roll < 0.4) return window.hekomiChan.snack();
         b.state = 'idle';
         b.expression = 'normal';
         b.direction = 'south';
@@ -370,18 +355,12 @@ export default function HekomiChan() {
       }
 
       const roll = Math.random();
-      if (roll < 0.14) {
-        window.hekomiChan.nap();
-        return;
-      }
-      if (roll < 0.28) {
-        window.hekomiChan.snack();
-        return;
-      }
-      if (roll < 0.46) {
-        // Gentle roam along bottom/right safe perimeter
+      if (roll < 0.13) return window.hekomiChan.nap();
+      if (roll < 0.25) return window.hekomiChan.snack();
+      if (roll < 0.39) return startReadingManga();
+      if (roll < 0.6) {
         const targetX = bounds.minX + Math.random() * Math.max(1, bounds.maxX - bounds.minX);
-        const targetY = bounds.maxY - Math.random() * Math.min(180, bounds.maxY - bounds.minY);
+        const targetY = bounds.maxY - Math.random() * Math.min(160, bounds.maxY - bounds.minY);
         b.target = { x: targetX, y: targetY };
         b.state = 'walk';
         b.expression = 'normal';
@@ -389,66 +368,50 @@ export default function HekomiChan() {
         const dy = targetY - b.y;
         b.direction = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'west' : 'east') : dy < 0 ? 'north' : 'south';
         setStageClass((s) => ({ ...s, faceLeft: b.direction === 'west' }));
-        b.stateUntil = now + 10000;
+        b.stateUntil = now + 9500;
         return;
       }
 
-      // Quiet idle + occasional page-aware remark
       b.state = 'idle';
       b.expression = 'normal';
       b.direction = 'south';
       setStageClass((s) => ({ ...s, faceLeft: false }));
-      if (Math.random() < 0.45 && now > b.speechUntil + 6000) {
-        say(pick(getPageLines(b.pathname)), { duration: 5400 });
+      if (Math.random() < 0.4 && now > b.speechUntil + 6000) {
+        say(pick(getPageLines(b.pathname)), { duration: 5000 });
       }
-      b.stateUntil = now + 5200 + Math.random() * 4800;
+      b.stateUntil = now + 5200 + Math.random() * 4200;
     };
+
+    let rafId = 0;
+    let lastTime = performance.now();
 
     const tick = (now) => {
       const dt = Math.min(0.05, Math.max(0.004, (now - lastTime) / 1000));
       lastTime = now;
 
-      // Auto-hide expired speech bubble
       if (b.speechUntil > 0 && now > b.speechUntil) {
         b.speechUntil = 0;
         setSpeech((prev) => (prev.visible ? { ...prev, visible: false } : prev));
       }
 
-      // Blinking curve
-      let blinkAmount = 0;
       if (now >= b.nextBlink) {
-        b.blinkStart = now;
+        b.blinkUntil = now + 130;
         b.nextBlink = now + 2600 + Math.random() * 3800;
       }
-      if (b.blinkStart && now - b.blinkStart < b.blinkDur) {
-        const p = (now - b.blinkStart) / b.blinkDur;
-        blinkAmount = Math.sin(p * Math.PI);
-      }
 
-      // Smooth gaze damping
       b.gazeX += (b.targetGazeX - b.gazeX) * Math.min(1, dt * 10);
       b.gazeY += (b.targetGazeY - b.gazeY) * Math.min(1, dt * 10);
 
-      // Spring physics for the ahoge cowlick!
-      const ahogeTarget = Math.sin(now / 700) * 0.08 + (b.state === 'walk' ? Math.sin(b.walkPhase) * 0.16 : 0);
-      const springK = 85;
-      const damping = 9.5;
-      b.ahogeVel += ((ahogeTarget - b.ahogeAngle) * springK - b.ahogeVel * damping) * dt;
-      b.ahogeAngle += b.ahogeVel * dt;
-
-      // Hop physics
       if (b.hopY < 0 || b.hopVel < 0) {
-        b.hopVel += 1100 * dt;
+        b.hopVel += 520 * dt;
         b.hopY += b.hopVel * dt;
         if (b.hopY > 0) {
           b.hopY = 0;
           b.hopVel = 0;
-          b.ahogeVel += 0.35;
         }
       }
 
-      // Walking movement
-      let targetSway = Math.sin(now / 950) * 1.4;
+      let sway = 0;
       if (!reducedMotion && b.state === 'walk' && b.target && !b.dragging) {
         const dx = b.target.x - b.x;
         const dy = b.target.y - b.y;
@@ -463,58 +426,47 @@ export default function HekomiChan() {
           b.stateUntil = now + 4500 + Math.random() * 3500;
           applyPos();
         } else {
-          const speed = Math.min(72, Math.max(26, dist * 1.4));
+          const speed = Math.min(68, Math.max(24, dist * 1.3));
           b.x += (dx / dist) * speed * dt;
           b.y += (dy / dist) * speed * dt;
-          b.walkPhase += dt * 7.8;
-          targetSway = -(dx / dist) * 5.2;
+          b.walkPhase += dt * 7;
+          sway = dx < 0 ? 1 : -1;
           applyPos();
         }
       } else if (!reducedMotion && !b.dragging && now >= b.stateUntil) {
         pickNextAction(now);
       }
 
-      b.hairSway += (targetSway - b.hairSway) * Math.min(1, dt * 8);
-
+      const walkFrame = Math.floor(b.walkPhase) % 4;
+      const ahogeFrame = b.state === 'headpat' ? Math.floor(now / 120) % 4 : Math.floor(now / 420) % 4;
       const emoteProgress = b.emote ? (now - b.emoteStart) / b.emoteDur : 1;
       if (emoteProgress >= 1) b.emote = null;
 
-      const breathingBob = b.state === 'sleep' ? Math.sin(now / 900) * 1.2 : Math.sin(now / 750) * 2.1;
-      const walkBob = b.state === 'walk' ? -Math.abs(Math.sin(b.walkPhase)) * 5 : 0;
-      const tilt = b.dragging
-        ? Math.sin(now / 110) * 0.09
-        : b.state === 'walk'
-          ? Math.sin(b.walkPhase) * 0.045
-          : b.state === 'headpat'
-            ? Math.sin(now / 320) * 0.06
-            : 0;
+      const idleBob = Math.sin(now / 750) > 0.45 ? -1 : 0;
+      const walkBob = b.state === 'walk' && walkFrame % 2 === 1 ? -1 : 0;
 
-      drawHekomiChan(ctx, {
+      renderHekomiPixel(ctx, b.look, {
         direction: b.direction,
-        outfit: b.outfit,
         expression: b.dragging ? 'panic' : b.expression,
-        blinkAmount: b.state === 'sleep' ? 1 : blinkAmount,
+        blink: b.state === 'sleep' || now < b.blinkUntil,
         gazeX: b.gazeX,
         gazeY: b.gazeY,
-        ahogeAngle: b.ahogeAngle,
-        hairSway: b.hairSway,
-        bob: breathingBob + walkBob + b.hopY,
-        tilt,
+        hairSway: sway,
+        ahogeFrame,
+        bob: Math.round(b.hopY) + (b.state === 'walk' ? walkBob : idleBob),
         walking: b.state === 'walk',
-        walkPhase: b.walkPhase,
+        walkFrame,
         dangling: b.dragging,
         greeting: b.state === 'greet',
         eating: b.state === 'eat',
+        reading: b.state === 'read',
         sleeping: b.state === 'sleep',
-        sitting: b.state === 'perch',
         emote: b.emote,
         emoteProgress,
         time: now,
       });
 
-      if (!reducedMotion) {
-        rafId = requestAnimationFrame(tick);
-      }
+      if (!reducedMotion) rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
@@ -536,8 +488,8 @@ export default function HekomiChan() {
     b.dragOffsetY = e.clientY - b.y;
     b.target = null;
     setStageClass((s) => ({ ...s, dragging: true, sleeping: false }));
-    triggerEmote('sweat', 0.45);
-    say(pick(['W-waah! Where are we going?!', 'Hey! Put me down~!', 'Kyaa! I’m floating!']), {
+    triggerEmote('sweat');
+    say(pick(['W-waah! Where are we going?!', 'Put me down~!', 'Kyaa! I’m floating!']), {
       duration: 3000,
       kicker: 'PICKED UP',
     });
@@ -554,47 +506,43 @@ export default function HekomiChan() {
     b.direction = 'south';
     b.target = null;
 
-    // Wake up if napping
     if (b.state === 'sleep') {
       b.state = 'greet';
-      b.expression = 'surprised';
-      b.hopVel = -220;
+      b.expression = 'panic';
+      b.hopVel = -100;
       b.stateUntil = now + 3500;
-      triggerEmote('sparkle', 0.6);
-      say('Huh?! I wasn’t sleeping! I was resting my eyes!', { duration: 4800, kicker: 'AWAKE' });
+      triggerEmote('sparkle');
+      say('Huh?! I wasn’t sleeping! Just resting my pixels!', { duration: 4800, kicker: 'AWAKE' });
       return;
     }
 
-    // Track rapid pokes for cute tsundere pout!
     b.pokeTimestamps = [...b.pokeTimestamps.filter((t) => now - t < 4000), now];
     if (b.pokeTimestamps.length >= 4) {
       b.pokeTimestamps = [];
       b.state = 'annoyed';
       b.expression = 'annoyed';
-      b.hopVel = -140;
+      b.hopVel = -75;
       b.stateUntil = now + 4200;
-      triggerEmote('anger', 0.7);
-      say(pick(['Mou~! Stop poking my cheeks!', 'Hey! I’m not a stress ball, hmph!', 'B-baka! One more poke and I’m hiding your snacks!']), {
+      triggerEmote('anger');
+      say(pick(['Mou~! Stop poking my cheeks!', 'Hmph! I’m not a button!', 'B-baka! One more poke and I’m hiding!']), {
         duration: 5000,
         kicker: 'POUTING 💢',
       });
       return;
     }
 
-    // Joyful anime greeting hop
     b.state = 'greet';
     b.expression = 'happy';
-    b.hopVel = -250;
+    b.hopVel = -110;
     b.stateUntil = now + 3400;
-    triggerEmote(pick(['heart', 'note', 'sparkle']), 0.55);
+    triggerEmote(pick(['heart', 'note', 'sparkle']));
     say(
       pick([
-        'Yahallo! Need company while browsing?',
-        'Hehe, you noticed me~ ♪',
-        'Try hovering over my hair for headpats!',
+        'Yahallo! Open the studio to mix & match my pixel parts~',
+        'Hehe, you noticed me ♪',
         ...getPageLines(location.pathname),
       ]),
-      { duration: 5200, kicker: 'HEKOMI-CHAN ♪' },
+      { duration: 5000, kicker: 'HEKOMI-CHAN ♪' },
     );
   };
 
@@ -608,7 +556,7 @@ export default function HekomiChan() {
         onClick={() => setHidden(false)}
         aria-label="Summon Hekomi-chan"
       >
-        <Sparkles size={14} color="var(--violet)" /> Summon Hekomi-chan
+        <Sparkles size={13} color="var(--accent)" /> Summon Hekomi-chan
       </button>
     );
   }
@@ -625,7 +573,7 @@ export default function HekomiChan() {
         ]
           .filter(Boolean)
           .join(' ')}
-        aria-label="Hekomi-chan anime companion"
+        aria-label="Hekomi-chan pixel companion"
       >
         <div className={`hekomi-bubble${speech.visible ? ' is-visible' : ''}`}>
           <span className="hekomi-bubble-kicker">{speech.kicker}</span>
@@ -671,8 +619,8 @@ export default function HekomiChan() {
             type="button"
             className="hekomi-ctrl-btn"
             aria-label="Open Hekomi-chan wardrobe"
-            title="Change outfit"
-            onClick={() => setWardrobeOpen(true)}
+            title="Modular Pixel Studio"
+            onClick={() => setStudioOpen(true)}
           >
             <Shirt size={14} />
           </button>
@@ -688,6 +636,15 @@ export default function HekomiChan() {
           <button
             type="button"
             className="hekomi-ctrl-btn"
+            aria-label="Have Hekomi-chan read manga"
+            title="Read manga"
+            onClick={startReadingManga}
+          >
+            <BookOpen size={13} />
+          </button>
+          <button
+            type="button"
+            className="hekomi-ctrl-btn"
             aria-label="Hide Hekomi-chan"
             title="Tuck away Hekomi-chan"
             onClick={() => setHidden(true)}
@@ -697,68 +654,21 @@ export default function HekomiChan() {
         </div>
       </div>
 
-      {wardrobeOpen && (
-        <div
-          className="hekomi-wardrobe-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setWardrobeOpen(false);
+      {studioOpen && (
+        <WardrobeStudio
+          look={look}
+          onChangeLook={(next) => setLook(next)}
+          onSelectPreset={(preset) => {
+            setLook({ ...preset.look });
+            brainRef.current.hopVel = -105;
+            brainRef.current.expression = 'happy';
+            brainRef.current.state = 'greet';
+            brainRef.current.stateUntil = performance.now() + 3600;
+            triggerEmote('sparkle');
+            say(preset.line, { duration: 5400, kicker: preset.name.toUpperCase() });
           }}
-        >
-          <section
-            className="hekomi-wardrobe-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="hekomiWardrobeTitle"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-              <div>
-                <span className="eyebrow">Hekomi-chan / Closet</span>
-                <h2 id="hekomiWardrobeTitle" style={{ fontSize: 24, marginTop: 4 }}>
-                  Pick an anime look
-                </h2>
-                <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-2)' }}>
-                  Each outfit swaps her hairstyle, ribbons, and vibe.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn btn-icon btn-sm"
-                aria-label="Close wardrobe"
-                onClick={() => setWardrobeOpen(false)}
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="hekomi-wardrobe-grid">
-              {Object.values(WARDROBE).map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  data-hekomi-outfit={preset.id}
-                  className={`hekomi-outfit-card${outfit === preset.id ? ' is-selected' : ''}`}
-                  aria-pressed={outfit === preset.id}
-                  onClick={() => {
-                    setOutfit(preset.id);
-                    setWardrobeOpen(false);
-                    brainRef.current.hopVel = -220;
-                    brainRef.current.expression = 'happy';
-                    brainRef.current.state = 'greet';
-                    brainRef.current.stateUntil = performance.now() + 3600;
-                    triggerEmote('sparkle', 0.6);
-                    say(preset.line, { duration: 5600, kicker: preset.name.toUpperCase() });
-                  }}
-                >
-                  <span className="hekomi-outfit-swatch" style={{ background: preset.swatch }} aria-hidden="true" />
-                  <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <strong style={{ fontSize: 14 }}>{preset.name}</strong>
-                    <small style={{ fontSize: 12, color: 'var(--muted)' }}>{preset.detail}</small>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        </div>
+          onClose={() => setStudioOpen(false)}
+        />
       )}
     </>
   );

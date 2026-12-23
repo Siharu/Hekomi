@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Database,
-  Flame,
   Star,
 } from 'lucide-react';
 import { apiJson, coverSrc, formatScore, formatSeason, mediaUrl } from '../lib/api.js';
@@ -22,6 +21,7 @@ export default function HomePage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [heroIdx, setHeroIdx] = useState(0);
+  const [seasonTab, setSeasonTab] = useState('current'); // past | current | future
   const { getEntry, upsertLibraryItem, notify } = useApp();
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function HomePage() {
     if (mq?.matches) return;
     const timer = setInterval(() => {
       setHeroIdx((i) => (i + 1) % spotlight.length);
-    }, 8500);
+    }, 9000);
     return () => clearInterval(timer);
   }, [spotlight.length]);
 
@@ -55,7 +55,7 @@ export default function HomePage() {
   if (!data) {
     return (
       <div>
-        <div className="skeleton" style={{ height: 420, marginBottom: 36 }} />
+        <div className="skeleton" style={{ height: 400, marginBottom: 32 }} />
         <div className="poster-grid">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="skeleton" style={{ aspectRatio: '2 / 3' }} />
@@ -66,10 +66,16 @@ export default function HomePage() {
   }
 
   const heroSaved = activeHero ? getEntry('anime', activeHero.id) : null;
+  const seasonalBuckets = data.seasonal || {
+    past: { season: 'SUMMER', year: 2026, items: [] },
+    current: { season: data.meta?.season || 'FALL', year: data.meta?.seasonYear || 2026, items: data.seasonalAnime || [] },
+    future: { season: 'WINTER', year: 2027, items: [] },
+  };
+  const activeSeason = seasonalBuckets[seasonTab] || seasonalBuckets.current;
 
   return (
     <div>
-      {/* ── Cinematic Spotlight Carousel ── */}
+      {/* ── Editorial Cinema Spotlight ── */}
       {activeHero && (
         <section className="spotlight" aria-label="Featured spotlight">
           <div className="spotlight-bg">
@@ -82,18 +88,30 @@ export default function HomePage() {
 
           <div className="spotlight-content">
             <div className="spotlight-copy">
-              <div className="spotlight-meta-row">
-                <span className="pill pill-mint">
-                  <Flame size={11} /> Spotlight #{(heroIdx % spotlight.length) + 1}
+              <div className="spotlight-meta-line">
+                <span className="accent-tag">
+                  FEATURE {String((heroIdx % spotlight.length) + 1).padStart(2, '0')} / {String(spotlight.length).padStart(2, '0')}
                 </span>
-                {formatScore(activeHero.score) && (
-                  <span className="pill pill-amber">
-                    <Star size={11} fill="currentColor" /> {formatScore(activeHero.score)}
-                  </span>
+                <span>·</span>
+                <span>{activeHero.format}</span>
+                {activeHero.episodes && (
+                  <>
+                    <span>·</span>
+                    <span>{activeHero.episodes} EPS</span>
+                  </>
                 )}
-                <span className="pill">{activeHero.format}</span>
-                {activeHero.studios?.[0] && <span className="pill">{activeHero.studios[0]}</span>}
-                {activeHero.episodes && <span className="pill">{activeHero.episodes} eps</span>}
+                {activeHero.studios?.[0] && (
+                  <>
+                    <span>·</span>
+                    <span>{activeHero.studios[0]}</span>
+                  </>
+                )}
+                {formatScore(activeHero.score) && (
+                  <>
+                    <span>·</span>
+                    <span className="score-inline">★ {formatScore(activeHero.score)}</span>
+                  </>
+                )}
               </div>
 
               {activeHero.titleNative && <div className="spotlight-jp">{activeHero.titleNative}</div>}
@@ -102,32 +120,23 @@ export default function HomePage() {
 
               <div className="spotlight-actions">
                 <Link to={mediaUrl(activeHero)} className="btn btn-primary">
-                  Open title page <ArrowRight size={15} />
+                  Open title <ArrowRight size={14} />
                 </Link>
                 <button
                   type="button"
                   className="btn"
-                  style={{ background: 'rgba(18, 20, 38, 0.78)', color: '#fff', borderColor: 'rgba(255,255,255,0.22)' }}
+                  style={{ background: 'rgba(12, 13, 17, 0.72)', color: '#fff', borderColor: 'rgba(255,255,255,0.22)' }}
                   onClick={() => {
                     upsertLibraryItem('anime', activeHero);
-                    notify(heroSaved ? `"${activeHero.title}" is already on your shelf.` : `Saved "${activeHero.title}" to your anime shelf.`);
+                    notify(heroSaved ? `"${activeHero.title}" is already on your shelf.` : `Saved "${activeHero.title}" to your shelf.`);
                   }}
                 >
-                  {heroSaved ? <Check size={15} /> : <BookmarkPlus size={15} />}
-                  {heroSaved ? 'On your shelf' : 'Add to shelf'}
+                  {heroSaved ? <Check size={14} /> : <BookmarkPlus size={14} />}
+                  {heroSaved ? 'On shelf' : 'Add to shelf'}
                 </button>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {(activeHero.genres || []).slice(0, 3).map((g) => (
-                    <Link
-                      key={g}
-                      to={`/discover?genre=${encodeURIComponent(g)}`}
-                      className="pill"
-                      style={{ background: 'rgba(14,16,32,0.7)', color: '#deddf0' }}
-                    >
-                      {g}
-                    </Link>
-                  ))}
-                </div>
+                <span className="mono" style={{ fontSize: 11.5, color: 'rgba(243,241,234,0.62)', marginLeft: 4 }}>
+                  {(activeHero.genres || []).slice(0, 3).join(' / ')}
+                </span>
               </div>
             </div>
 
@@ -142,7 +151,7 @@ export default function HomePage() {
                   aria-label="Previous spotlight"
                   onClick={() => setHeroIdx((i) => (i - 1 + spotlight.length) % spotlight.length)}
                 >
-                  <ChevronLeft size={17} />
+                  <ChevronLeft size={16} />
                 </button>
                 <div className="spotlight-dots" role="tablist" aria-label="Spotlight slides">
                   {spotlight.map((s, i) => (
@@ -161,7 +170,7 @@ export default function HomePage() {
                   aria-label="Next spotlight"
                   onClick={() => setHeroIdx((i) => (i + 1) % spotlight.length)}
                 >
-                  <ChevronRight size={17} />
+                  <ChevronRight size={16} />
                 </button>
               </div>
             </div>
@@ -174,14 +183,11 @@ export default function HomePage() {
         <section className="section" aria-labelledby="airingTodayHeading">
           <div className="section-head">
             <div>
-              <span className="eyebrow">
-                <span className="eyebrow-dot" />
-                Broadcast · {WEEKDAYS[data.todayWeekday] || 'Today'} (JST)
-              </span>
+              <span className="eyebrow">01 / Broadcast · {WEEKDAYS[data.todayWeekday] || 'Today'} (JST)</span>
               <h2 id="airingTodayHeading">Airing today</h2>
             </div>
             <Link to="/calendar" className="btn btn-sm">
-              Full weekly calendar <ArrowRight size={14} />
+              Weekly schedule <ArrowRight size={13} />
             </Link>
           </div>
           <div className="airing-strip">
@@ -206,18 +212,77 @@ export default function HomePage() {
         </section>
       )}
 
+      {/* ── Seasonal Navigator: Past · Current · Future ── */}
+      <section className="section" aria-labelledby="seasonalHeading">
+        <div className="section-head">
+          <div>
+            <span className="eyebrow">
+              02 / Seasons · {formatSeason(activeSeason.season, activeSeason.year)}
+            </span>
+            <h2 id="seasonalHeading">
+              {seasonTab === 'past'
+                ? 'Last season highlights'
+                : seasonTab === 'future'
+                  ? 'Upcoming next season'
+                  : 'This season’s lineup'}
+            </h2>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+            <div className="segmented" role="tablist" aria-label="Anime season selector">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={seasonTab === 'past'}
+                className={seasonTab === 'past' ? 'active' : ''}
+                onClick={() => setSeasonTab('past')}
+              >
+                Past · {formatSeason(seasonalBuckets.past.season, seasonalBuckets.past.year)}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={seasonTab === 'current'}
+                className={seasonTab === 'current' ? 'active' : ''}
+                onClick={() => setSeasonTab('current')}
+              >
+                Current · {formatSeason(seasonalBuckets.current.season, seasonalBuckets.current.year)}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={seasonTab === 'future'}
+                className={seasonTab === 'future' ? 'active' : ''}
+                onClick={() => setSeasonTab('future')}
+              >
+                Future · {formatSeason(seasonalBuckets.future.season, seasonalBuckets.future.year)}
+              </button>
+            </div>
+            <Link
+              to={`/discover?type=anime&season=${encodeURIComponent(activeSeason.season)}&year=${encodeURIComponent(activeSeason.year)}`}
+              className="btn btn-sm"
+            >
+              View full season <ArrowRight size={13} />
+            </Link>
+          </div>
+        </div>
+
+        <div className="rail">
+          {(activeSeason.items || []).map((item) => (
+            <MediaCard key={item.id} item={item} mediaType="anime" />
+          ))}
+        </div>
+      </section>
+
       {/* ── Trending Now Rail ── */}
       <section className="section" aria-labelledby="trendingHeading">
         <div className="section-head">
           <div>
-            <span className="eyebrow">
-              <span className="eyebrow-dot" />
-              Momentum
-            </span>
+            <span className="eyebrow">03 / Momentum</span>
             <h2 id="trendingHeading">Trending anime</h2>
           </div>
           <Link to="/discover?type=anime&sort=trending" className="btn btn-sm">
-            Explore all <ArrowRight size={14} />
+            Explore all <ArrowRight size={13} />
           </Link>
         </div>
         <div className="rail">
@@ -227,35 +292,11 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── Seasonal Picks Rail ── */}
-      <section className="section" aria-labelledby="seasonalHeading">
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">
-              <span className="eyebrow-dot" />
-              {formatSeason(data.meta?.season, data.meta?.seasonYear)}
-            </span>
-            <h2 id="seasonalHeading">This season&apos;s lineup</h2>
-          </div>
-          <Link to="/discover?type=anime&status=RELEASING" className="btn btn-sm">
-            All airing <ArrowRight size={14} />
-          </Link>
-        </div>
-        <div className="rail">
-          {(data.seasonalAnime || []).map((item) => (
-            <MediaCard key={item.id} item={item} mediaType="anime" />
-          ))}
-        </div>
-      </section>
-
-      {/* ── MAL-Inspired Top Ranked Split Boards ── */}
+      {/* ── Top Ranked Split Boards ── */}
       <section className="section" aria-labelledby="rankingsHeading">
         <div className="section-head">
           <div>
-            <span className="eyebrow">
-              <span className="eyebrow-dot" />
-              Hall of Fame
-            </span>
+            <span className="eyebrow">04 / Charts</span>
             <h2 id="rankingsHeading">Top ranked across Hekomi</h2>
           </div>
         </div>
@@ -329,14 +370,11 @@ export default function HomePage() {
       <section className="section" aria-labelledby="mangaRailHeading">
         <div className="section-head">
           <div>
-            <span className="eyebrow">
-              <span className="eyebrow-dot" />
-              Official MangaDex Catalog
-            </span>
+            <span className="eyebrow">05 / Official MangaDex Catalog</span>
             <h2 id="mangaRailHeading">Popular manga &amp; manhwa</h2>
           </div>
           <Link to="/discover?type=manga" className="btn btn-sm">
-            Browse manga <ArrowRight size={14} />
+            Browse manga <ArrowRight size={13} />
           </Link>
         </div>
         <div className="rail">
@@ -349,16 +387,16 @@ export default function HomePage() {
       {/* ── Meme Corner ── */}
       <MemeCorner />
 
-      {/* ── Self-Owned Data Transparency Card ── */}
+      {/* ── Self-Owned Data Transparency Strip ── */}
       {data.meta && (
         <section className="data-provenance" aria-label="Hekomi self-owned data snapshot">
           <div>
-            <span className="eyebrow" style={{ marginBottom: 6 }}>
+            <span className="eyebrow" style={{ marginBottom: 5 }}>
               <Database size={12} /> Self-supported catalog
             </span>
             <h3>Served directly from Hekomi&apos;s own snapshot</h3>
             <p>
-              Seeded from the open <strong>manami-project</strong> anime database (ODbL) and refreshed weekly via GitHub Actions with AniList &amp; MangaDex metadata. Search, browse, rankings, and schedules stay fast even when third-party APIs hiccup.
+              Seeded from the open <strong>manami-project</strong> anime database (ODbL) and refreshed weekly via GitHub Actions with AniList &amp; MangaDex metadata. Search, browse, seasons, and schedules stay live even if external APIs go down.
             </p>
           </div>
           <div className="data-stats">

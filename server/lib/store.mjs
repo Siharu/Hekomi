@@ -126,8 +126,8 @@ export function createDataStore(dataDir = DEFAULT_DATA_DIR) {
         ...manga.map((m) => ({ ...m, mediaType: 'manga' })),
       ];
     } else {
-      // Include extended open-dataset index when searching by keyword
-      pool = queryStr
+      // Include extended open-dataset index when searching by keyword, season, or year
+      pool = queryStr || yearNum || seasonUp
         ? allSearchableAnime
         : anime.map((a) => ({ ...a, mediaType: 'anime', isRich: true }));
     }
@@ -151,15 +151,14 @@ export function createDataStore(dataDir = DEFAULT_DATA_DIR) {
     const yearVal = (x) => Number(x.seasonYear || x.year || 0);
 
     filtered.sort((a, b) => {
-      // When searching, prioritize exact/prefix title matches and rich entries
       if (queryStr) {
         const at = String(a.title || '').toLowerCase();
         const bt = String(b.title || '').toLowerCase();
         const aExact = at === queryStr ? 3 : at.startsWith(queryStr) ? 2 : at.includes(queryStr) ? 1 : 0;
         const bExact = bt === queryStr ? 3 : bt.startsWith(queryStr) ? 2 : bt.includes(queryStr) ? 1 : 0;
         if (bExact !== aExact) return bExact - aExact;
-        if (Boolean(b.isRich) !== Boolean(a.isRich)) return b.isRich ? 1 : -1;
       }
+      if (Boolean(b.isRich) !== Boolean(a.isRich)) return b.isRich ? 1 : -1;
       if (sort === 'score') return scoreVal(b) - scoreVal(a) || popVal(b) - popVal(a);
       if (sort === 'trending') return trendVal(b) - trendVal(a) || popVal(b) - popVal(a);
       if (sort === 'newest') return yearVal(b) - yearVal(a) || popVal(b) - popVal(a);
@@ -181,6 +180,14 @@ export function createDataStore(dataDir = DEFAULT_DATA_DIR) {
     };
   }
 
+  function pickSeasonList(seasonObj, limit = 14) {
+    if (!seasonObj) return [];
+    return [...anime]
+      .filter((a) => a.season === seasonObj.season && a.seasonYear === seasonObj.year)
+      .sort((a, b) => (b.popularity || 0) - (a.popularity || 0) || (b.score || 0) - (a.score || 0))
+      .slice(0, limit);
+  }
+
   function getHomeData() {
     // Spotlight: rich anime with high-res banners & strong synopsis
     const spotlight = [...anime]
@@ -192,10 +199,17 @@ export function createDataStore(dataDir = DEFAULT_DATA_DIR) {
       .sort((a, b) => (b.trending || 0) - (a.trending || 0) || (b.popularity || 0) - (a.popularity || 0))
       .slice(0, 14);
 
-    const seasonalAnime = [...anime]
-      .filter((a) => a.status === 'RELEASING' || (a.season === meta.season && a.seasonYear === meta.seasonYear))
-      .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
-      .slice(0, 14);
+    const currentS = meta.seasons?.current || { season: meta.season || 'FALL', year: meta.seasonYear || 2026 };
+    const pastS = meta.seasons?.past?.[0] || { season: 'SUMMER', year: currentS.year };
+    const futureS = meta.seasons?.future?.[0] || { season: 'WINTER', year: currentS.year + 1 };
+
+    const currentItems = pickSeasonList(currentS, 14);
+    const seasonalAnime = currentItems.length
+      ? currentItems
+      : [...anime].filter((a) => a.status === 'RELEASING').sort((a, b) => (b.popularity || 0) - (a.popularity || 0)).slice(0, 14);
+
+    const pastItems = pickSeasonList(pastS, 14);
+    const futureItems = pickSeasonList(futureS, 14);
 
     const topRatedAnime = [...anime]
       .filter((a) => a.score)
@@ -231,6 +245,11 @@ export function createDataStore(dataDir = DEFAULT_DATA_DIR) {
       todayWeekday,
       trendingAnime,
       seasonalAnime,
+      seasonal: {
+        past: { ...pastS, items: pastItems },
+        current: { ...currentS, items: seasonalAnime },
+        future: { ...futureS, items: futureItems },
+      },
       topRatedAnime,
       popularManga,
       topManga,

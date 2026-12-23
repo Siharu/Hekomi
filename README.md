@@ -25,12 +25,12 @@ Hekomi is an independent anime and manga discovery, tracking, broadcast calendar
 | | Feature |
 |:--|:--|
 | **Self-owned data snapshot** | Seeded from the open [manami-project anime-offline-database](https://github.com/manami-project/anime-offline-database) (ODbL) and refreshed weekly via GitHub Actions with AniList & MangaDex metadata. Search, browse, rankings, and schedules are served directly from Hekomi's own API. |
-| **Home & Discover** | Cinematic spotlight carousel, airing-today broadcast strip, trending & seasonal rails, ranked anime/manga charts, and instant local search across 2,900+ titles. |
+| **Home & Discover** | Editorial cinema spotlight, airing-today strip, **Past / Current / Future season switcher**, ranked anime/manga charts, and instant local search across 2,700+ anime and 260+ manga. |
 | **Title pages** | Full-bleed banner headers, clean metadata sidebars, synopses, trailers, related entries, recommendations, and one-click shelf tracking. |
 | **Weekly Calendar** | Monday-first JST broadcast schedule with local time conversion and "My shelf" filtering. |
 | **Library & MAL OAuth** | Local anime/manga shelves, Weebology stats, bug-free sorting, and optional MyAnimeList OAuth sync. |
 | **Official Reading Room** | Powered strictly by the official MangaDex API for MangaDex-hosted chapters; licensed chapters link straight to official publishers. No third-party scraping. |
-| **Hekomi-chan 2.0** | A cel-shaded anime chibi companion drawn in high-DPI code — cursor-tracking layered eyes, spring-physics ahoge & hair, 5 wardrobe outfits, head-pats, drag-and-drop dangle, rapid-poke pouting, naps, snacks, and catalog recommendations. |
+| **Modular Pixel Hekomi-chan** | Crisp 48×64 integer-pixel anime companion with a live **Modular Pixel Studio** — mix & match 6 hairstyles, 6 hair colors, 4 eye styles, 6 eye colors, 6 outfits, 7 accessories, and 4 skin tones across Front/Side/Back views, plus head-pats, drag-and-drop dangling, manga reading, naps, snacks, and catalog recommendations. |
 | **Themes** | Midnight, Dawn, and Auto (system-aware), set in Bricolage Grotesque, Inter Tight, Zen Kaku Gothic New, and JetBrains Mono. |
 
 ## ✦ Running locally

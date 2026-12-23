@@ -25,19 +25,21 @@ export default function MediaCard({ item, mediaType }) {
 
   return (
     <article className="media-card">
-      <Link to={href} className="media-poster-wrap">
-        {item.cover ? (
-          <img
-            src={coverSrc(item.cover)}
-            alt={item.title}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-          />
-        ) : (
-          <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', color: 'var(--muted)' }}>
-            H
-          </div>
-        )}
+      <div className="media-poster-wrap">
+        <Link to={href} style={{ display: 'block', width: '100%', height: '100%' }} aria-label={item.title}>
+          {item.cover ? (
+            <img
+              src={coverSrc(item.cover)}
+              alt={item.title}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', color: 'var(--muted)' }}>
+              H
+            </div>
+          )}
+        </Link>
         <div className="media-badge-top">
           {item.format ? <span className="format-badge">{item.format}</span> : <span />}
           {score && (
@@ -56,7 +58,7 @@ export default function MediaCard({ item, mediaType }) {
         >
           {saved ? <Check size={15} /> : <Plus size={15} />}
         </button>
-      </Link>
+      </div>
 
       <Link to={href} className="media-card-title">
         {item.title}

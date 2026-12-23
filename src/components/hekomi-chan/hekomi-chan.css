@@ -1,11 +1,11 @@
-/* Hekomi-chan 2.0 Interactive Anime Companion Stage */
+/* Modular Pixel Hekomi-chan Stage & Studio Styles */
 
 #hekomiCompanion {
   position: fixed;
   left: 0;
   top: 0;
-  width: 176px;
-  height: 212px;
+  width: 156px;
+  height: 196px;
   z-index: 66;
   pointer-events: none;
   will-change: transform;
@@ -15,21 +15,23 @@
 
 #hekomiCompanion canvas.hekomi-canvas {
   position: absolute;
-  left: 8px;
+  left: 6px;
   top: 2px;
-  width: 160px;
-  height: 200px;
+  width: 144px;
+  height: 192px;
   display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
   cursor: grab;
   pointer-events: auto;
   transform-origin: 50% 60%;
-  filter: drop-shadow(0 8px 16px rgba(6, 7, 20, 0.38));
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.42));
   touch-action: none;
 }
 
 #hekomiCompanion.is-dragging canvas.hekomi-canvas {
   cursor: grabbing;
-  filter: drop-shadow(0 18px 26px rgba(6, 7, 20, 0.52));
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55));
 }
 
 #hekomiCompanion.face-left canvas.hekomi-canvas {
@@ -37,42 +39,39 @@
 }
 
 #hekomiCompanion.is-sleeping canvas.hekomi-canvas {
-  left: 24px;
+  left: 22px;
   top: 44px;
-  width: 112px;
-  height: 140px;
+  width: 96px;
+  height: 128px;
   transform: rotate(90deg);
 }
 
-/* Speech bubble */
+/* Crisp Editorial Speech Bubble */
 #hekomiCompanion .hekomi-bubble {
   position: absolute;
   right: 4px;
   left: auto;
-  bottom: calc(100% - 8px);
-  transform: translateY(6px);
+  bottom: calc(100% - 4px);
+  transform: translateY(5px);
   width: max-content;
-  max-width: 226px;
-  padding: 10px 13px;
-  border-radius: 16px 16px 5px 16px;
+  max-width: 224px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line-strong);
-  background: var(--surface-glass);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  backdrop-filter: blur(16px) saturate(150%);
-  box-shadow: var(--shadow-md);
+  background: var(--surface);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.22s ease, transform 0.22s var(--ease-out);
+  transition: opacity 0.18s ease, transform 0.18s var(--ease);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   z-index: 8;
 }
 
 #hekomiCompanion.bubble-right .hekomi-bubble {
   left: 4px;
   right: auto;
-  border-radius: 16px 16px 16px 5px;
 }
 
 #hekomiCompanion .hekomi-bubble.is-visible {
@@ -84,7 +83,7 @@
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--mint);
 }
@@ -92,7 +91,7 @@
 #hekomiCompanion .hekomi-bubble-text {
   font-size: 12.5px;
   font-weight: 600;
-  line-height: 1.42;
+  line-height: 1.4;
   color: var(--text);
 }
 
@@ -102,74 +101,69 @@
   gap: 4px;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--violet);
+  color: var(--accent);
   pointer-events: auto;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 2px;
 }
 
-#hekomiCompanion .hekomi-rec-link:hover {
-  color: var(--mint);
-}
-
-/* Cozy bed prop when sleeping */
+/* Pixel Cozy Bed Prop */
 #hekomiCompanion .hekomi-bed {
   position: absolute;
-  left: 12px;
-  bottom: 18px;
-  width: 152px;
-  height: 44px;
+  left: 10px;
+  bottom: 14px;
+  width: 136px;
+  height: 38px;
   opacity: 0;
-  transform: translateY(10px) scale(0.95);
-  transition: opacity 0.35s ease, transform 0.4s var(--ease-out);
+  transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
   pointer-events: none;
   z-index: 1;
 }
 
 #hekomiCompanion.is-sleeping .hekomi-bed {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translateY(0);
 }
 
 .hekomi-bed-mattress {
   position: absolute;
-  inset: 14px 4px 0;
-  border-radius: 12px 12px 6px 6px;
-  border: 2px solid #3c3259;
-  background: linear-gradient(180deg, #f3e9f8, #cbbce3);
+  inset: 12px 4px 0;
+  border-radius: 3px;
+  border: 2px solid #2b233d;
+  background: #e5dff0;
 }
 
 .hekomi-bed-pillow {
   position: absolute;
-  right: 12px;
-  top: 6px;
-  width: 38px;
-  height: 18px;
-  border-radius: 9px;
-  border: 2px solid #8a7cac;
-  background: #fff8f7;
+  right: 10px;
+  top: 5px;
+  width: 32px;
+  height: 14px;
+  border-radius: 3px;
+  border: 2px solid #7d7399;
+  background: #fff9f5;
 }
 
 .hekomi-bed-blanket {
   position: absolute;
-  left: 12px;
+  left: 10px;
   bottom: 2px;
-  width: 92px;
-  height: 22px;
-  border-radius: 10px 12px 5px 5px;
-  border: 2px solid #2b6b61;
-  background: linear-gradient(180deg, #8de6d0, #4fa898);
+  width: 84px;
+  height: 20px;
+  border-radius: 3px;
+  border: 2px solid #235249;
+  background: #5ba395;
   z-index: 4;
 }
 
-/* Floating Zzz */
 #hekomiCompanion .hekomi-zzz {
   position: absolute;
-  right: 16px;
-  top: 48px;
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 800;
+  right: 14px;
+  top: 44px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
   letter-spacing: 2px;
   color: var(--violet);
   opacity: 0;
@@ -179,26 +173,26 @@
 
 #hekomiCompanion.is-sleeping .hekomi-zzz {
   opacity: 1;
-  animation: hekomiFloatZ 2.2s ease-in-out infinite;
+  animation: hekomiFloatZ 2s steps(4, end) infinite;
 }
 
 @keyframes hekomiFloatZ {
-  0%, 100% { transform: translateY(4px) rotate(-6deg); opacity: 0.55; }
-  50% { transform: translateY(-8px) rotate(4deg); opacity: 1; }
+  0%, 100% { transform: translateY(3px); opacity: 0.55; }
+  50% { transform: translateY(-6px); opacity: 1; }
 }
 
-/* Quick floating action buttons beside Hekomi-chan */
+/* Compact Companion Action Strip */
 .hekomi-controls {
   position: absolute;
-  right: -2px;
-  top: 66px;
+  right: -6px;
+  top: 54px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   z-index: 7;
   pointer-events: auto;
-  opacity: 0.78;
-  transition: opacity 0.18s ease;
+  opacity: 0.72;
+  transition: opacity 0.16s ease;
 }
 
 #hekomiCompanion:hover .hekomi-controls,
@@ -207,136 +201,281 @@
 }
 
 .hekomi-ctrl-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--line-strong);
-  background: var(--surface-glass);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  color: var(--text);
+  background: var(--surface);
+  color: var(--text-2);
   display: grid;
   place-items: center;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.16s var(--ease-out), border-color 0.16s ease;
+  transition: border-color 0.14s ease, color 0.14s ease;
 }
 
 .hekomi-ctrl-btn:hover {
-  transform: translateY(-1px) scale(1.05);
-  border-color: var(--mint);
-  color: var(--mint);
+  border-color: var(--text);
+  color: var(--text);
 }
 
-/* Restored dock pill when user hides Hekomi-chan */
 .hekomi-summon-pill {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
+  right: 16px;
+  bottom: 16px;
   z-index: 65;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 14px;
-  border-radius: var(--radius-pill);
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line-strong);
-  background: var(--surface-glass);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background: var(--surface);
   color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-  box-shadow: var(--shadow-md);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
 }
 
-.hekomi-summon-pill:hover {
-  border-color: var(--violet);
-  color: var(--violet);
-}
-
-/* Wardrobe Closet Modal */
-.hekomi-wardrobe-backdrop {
+/* ── Modular Pixel Studio Modal ──────────────────────────────────── */
+.hekomi-studio-backdrop {
   position: fixed;
   inset: 0;
   z-index: 120;
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(6, 7, 18, 0.62);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: rgba(8, 9, 14, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 
-.hekomi-wardrobe-modal {
-  width: min(500px, 100%);
-  padding: 24px;
-  border-radius: var(--radius-lg);
+.hekomi-studio {
+  width: min(760px, 100%);
+  max-height: min(640px, calc(100dvh - 32px));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--text);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
 }
 
-.hekomi-wardrobe-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.hekomi-outfit-card {
+.hekomi-studio-head {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 11px;
-  text-align: left;
-  border-radius: var(--radius-md);
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.hekomi-studio-head h2 {
+  font-size: 20px;
+  margin-top: 3px;
+}
+
+.hekomi-studio-body {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+
+.hekomi-studio-stage {
+  padding: 18px;
+  border-right: 1px solid var(--line);
+  background: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.hekomi-stage-canvas-box {
+  width: 204px;
+  height: 230px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(45deg, var(--surface) 25%, transparent 25%) -8px 0/16px 16px,
+    linear-gradient(-45deg, var(--surface) 25%, transparent 25%) -8px 0/16px 16px,
+    linear-gradient(45deg, transparent 75%, var(--surface) 75%) -8px 0/16px 16px,
+    linear-gradient(-45deg, transparent 75%, var(--surface) 75%) -8px 0/16px 16px,
+    var(--bg);
+  display: grid;
+  place-items: center;
+}
+
+.hekomi-stage-canvas {
+  width: 168px;
+  height: 224px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.hekomi-stage-canvas.flip {
+  transform: scaleX(-1);
+}
+
+.hekomi-stage-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.hekomi-pose-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  width: 100%;
+}
+
+.hekomi-mini-btn {
+  padding: 4px 6px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.hekomi-mini-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.hekomi-studio-picker {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.hekomi-picker-scroll {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 4px;
+}
+
+.hekomi-part-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.hekomi-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hekomi-color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--line);
   background: var(--bg-elevated);
-  transition: border-color 0.16s ease, transform 0.16s var(--ease-out);
+  font-size: 12px;
+  font-weight: 500;
 }
 
-.hekomi-outfit-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--violet);
+.hekomi-color-chip span {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-.hekomi-outfit-card.is-selected {
-  border-color: var(--mint);
-  box-shadow: inset 0 0 0 1px var(--mint);
+.hekomi-color-chip.is-selected {
+  border-color: var(--accent);
+  background: var(--surface-2);
 }
 
-.hekomi-outfit-swatch {
-  width: 40px;
-  height: 46px;
+.hekomi-opt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hekomi-opt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 11px;
+  text-align: left;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg-elevated);
+}
+
+.hekomi-opt-card:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.hekomi-opt-card.is-selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.hekomi-opt-card strong {
+  display: block;
+  font-size: 13px;
+}
+
+.hekomi-opt-card small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.hekomi-outfit-dot {
+  width: 24px;
+  height: 30px;
   flex-shrink: 0;
-  border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 @media (max-width: 760px) {
   #hekomiCompanion {
-    width: 132px;
-    height: 164px;
+    width: 128px;
+    height: 162px;
   }
   #hekomiCompanion canvas.hekomi-canvas {
-    left: 6px;
+    left: 4px;
     width: 120px;
-    height: 150px;
+    height: 160px;
   }
   #hekomiCompanion .hekomi-bubble {
-    max-width: 200px;
+    max-width: 196px;
     right: 0;
-    left: auto;
   }
   .hekomi-controls {
-    top: 44px;
+    top: 38px;
     right: -4px;
   }
   .hekomi-summon-pill {
-    bottom: 84px;
+    bottom: 68px;
     right: 12px;
   }
-  .hekomi-wardrobe-grid {
+  .hekomi-studio-body {
     grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+  .hekomi-studio-stage {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
   }
 }
