@@ -1,8 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
   "functions": {
     "server.mjs": {
-      "includeFiles": "{index.html,assets/**,icon.svg,manifest.webmanifest,sw.js,*.ico}"
+      "includeFiles": "{dist/**,data/**,server/**,public/**}"
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/server.mjs" },
+    { "source": "/robots.txt", "destination": "/server.mjs" },
+    { "source": "/sitemap.xml", "destination": "/server.mjs" },
+    { "source": "/(.*)", "destination": "/server.mjs" }
+  ]
 }
