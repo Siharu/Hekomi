@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { apiJson, coverSrc, formatScore, formatSeason, mediaUrl } from '../lib/api.js';
 import { useApp } from '../lib/library.jsx';
+import { usePageSeo } from '../lib/usePageSeo.js';
 import MediaCard from '../components/MediaCard.jsx';
 import MemeCorner from '../components/MemeCorner.jsx';
 
@@ -23,6 +24,13 @@ export default function HomePage() {
   const [heroIdx, setHeroIdx] = useState(0);
   const [seasonTab, setSeasonTab] = useState('current'); // past | current | future
   const { getEntry, upsertLibraryItem, notify } = useApp();
+
+  usePageSeo({
+    title: 'Hekomi — Anime & Manga Discovery, Seasons, Schedule & Tracker',
+    description: 'Discover anime and manga, browse past, current, and future seasons, track your MyAnimeList shelf, and check the weekly JST airing calendar.',
+    canonicalPath: '/',
+    robots: 'index, follow, max-image-preview:large',
+  });
 
   useEffect(() => {
     apiJson('/api/home')

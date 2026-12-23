@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ExternalLink, LogOut, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
 import { apiJson, coverSrc, mediaUrl } from '../lib/api.js';
 import { useApp } from '../lib/library.jsx';
+import { usePageSeo } from '../lib/usePageSeo.js';
 
 const ANIME_SORT_OPTIONS = [
   { value: 'updated', label: 'Last updated' },
@@ -51,6 +52,13 @@ function computeArchetype(episodes, completed, avgScore) {
 export default function LibraryPage({ initialTab = 'anime' }) {
   const { library, upsertLibraryItem, removeLibraryItem, notify } = useApp();
   const [tab, setTab] = useState(initialTab);
+
+  usePageSeo({
+    title: 'My Anime & Manga Library | Hekomi',
+    description: 'Track your personal anime and manga shelf, Weebology stats, and MyAnimeList OAuth sync on Hekomi.',
+    canonicalPath: '/library',
+    robots: 'noindex, follow',
+  });
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortBy, setSortBy] = useState('updated');
 

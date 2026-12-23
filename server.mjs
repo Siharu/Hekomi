@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDataStore } from './server/lib/store.mjs';
 import { sendJson, sendText, securityHeaders } from './server/lib/http.mjs';
+import { buildPageSeo, buildRobotsTxt, buildSitemapXml, getPublicOrigin, renderSeoHtml } from './server/lib/seo.mjs';
 import { handleCatalogRoutes } from './server/routes/catalog.mjs';
 import { handleCalendarRoutes } from './server/routes/calendar.mjs';
 import { handleMangaDexRoutes } from './server/routes/manga.mjs';
@@ -36,6 +37,23 @@ const DATA_DIR = fs.existsSync(path.join(ROOT, 'data', 'meta.json'))
   : path.join(process.cwd(), 'data');
 const store = createDataStore(DATA_DIR);
 
+let cachedIndexHtml = null;
+function loadIndexTemplate() {
+  if (cachedIndexHtml && process.env.NODE_ENV === 'production') return cachedIndexHtml;
+  const candidates = [
+    path.join(DIST_DIR, 'index.html'),
+    path.join(process.cwd(), 'dist', 'index.html'),
+  ];
+  for (const file of candidates) {
+    try {
+      const content = fs.readFileSync(file, 'utf8');
+      cachedIndexHtml = content;
+      return content;
+    } catch {}
+  }
+  return null;
+}
+
 function serveStaticFile(res, filePath, immutable = false) {
   try {
     const stat = fs.statSync(filePath);
@@ -67,6 +85,7 @@ export function requestHandler(req, res) {
   const host = req.headers.host || `localhost:${PORT}`;
   const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
   const url = new URL(req.url || '/', `${proto}://${host}`);
+  const publicOrigin = getPublicOrigin(req);
 
   if (req.method === 'GET' && url.pathname === '/api/health') {
     return sendJson(res, 200, {
@@ -87,29 +106,18 @@ export function requestHandler(req, res) {
   }
 
   if (req.method === 'GET' && url.pathname === '/robots.txt') {
-    const origin = `${proto}://${host}`;
-    return sendText(res, 200, `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+    return sendText(res, 200, buildRobotsTxt(publicOrigin), 'text/plain; charset=utf-8', {
+      'Cache-Control': 'public, max-age=3600, s-maxage=86400',
+    });
   }
 
   if (req.method === 'GET' && url.pathname === '/sitemap.xml') {
-    const origin = `${proto}://${host}`;
-    const urls = [
-      '/',
-      '/discover',
-      '/calendar',
-      '/library',
-      ...store.anime.slice(0, 60).map((a) => `/anime/${a.id}-${a.slug}`),
-      ...store.manga.slice(0, 40).map((m) => `/manga/${m.id}`),
-    ];
-    const xml =
-      '<?xml version="1.0" encoding="UTF-8"?>\n' +
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      urls.map((u) => `  <url><loc>${origin}${u}</loc></url>`).join('\n') +
-      '\n</urlset>';
-    return sendText(res, 200, xml, 'application/xml; charset=utf-8');
+    return sendText(res, 200, buildSitemapXml(store, publicOrigin), 'application/xml; charset=utf-8', {
+      'Cache-Control': 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400',
+    });
   }
 
-  // Serve built assets from dist/ or fallback public/
+  // Serve built static assets from dist/ or fallback public/, and SSR-injected HTML for pages
   if (req.method === 'GET' || req.method === 'HEAD') {
     const reqPath = decodeURIComponent(url.pathname);
     if (reqPath !== '/') {
@@ -123,15 +131,29 @@ export function requestHandler(req, res) {
       }
     }
 
-    // SPA fallback to dist/index.html
-    const indexHtml = path.join(DIST_DIR, 'index.html');
-    if (serveStaticFile(res, indexHtml, false)) return;
-    return sendText(
-      res,
-      503,
-      'Hekomi frontend is not built yet. Run "npm run build" first.',
-      'text/plain; charset=utf-8',
-    );
+    const template = loadIndexTemplate();
+    if (!template) {
+      return sendText(
+        res,
+        503,
+        'Hekomi frontend is not built yet. Run "npm run build" first.',
+        'text/plain; charset=utf-8',
+      );
+    }
+
+    const seo = buildPageSeo(url, store, publicOrigin);
+    const html = renderSeoHtml(template, seo);
+    res.writeHead(seo.status, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Length': Buffer.byteLength(html),
+      'Cache-Control':
+        seo.status === 200
+          ? 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
+          : 'no-store',
+      ...securityHeaders(),
+    });
+    res.end(req.method === 'HEAD' ? undefined : html);
+    return;
   }
 
   return sendJson(res, 405, { error: 'Method not allowed.' });

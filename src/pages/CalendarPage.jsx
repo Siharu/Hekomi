@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CalendarClock, Search, Star } from 'lucide-react';
 import { apiJson, coverSrc, formatScore } from '../lib/api.js';
 import { useApp } from '../lib/library.jsx';
+import { usePageSeo } from '../lib/usePageSeo.js';
 
 const DAYS = [
   { short: 'Mon', full: 'Monday' },
@@ -27,6 +28,13 @@ export default function CalendarPage() {
   const [query, setQuery] = useState('');
   const [onlySaved, setOnlySaved] = useState(false);
   const { library } = useApp();
+
+  usePageSeo({
+    title: 'Weekly Anime Airing Calendar & Broadcast Schedule (JST) | Hekomi',
+    description: 'Monday-first weekly anime broadcast timetable in Japan Standard Time with local time conversion.',
+    canonicalPath: '/calendar',
+    robots: 'index, follow, max-image-preview:large',
+  });
 
   useEffect(() => {
     apiJson('/api/calendar')

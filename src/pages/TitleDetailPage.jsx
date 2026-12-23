@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { apiJson, coverSrc, formatScore, formatSeason, formatStatus, mediaUrl } from '../lib/api.js';
 import { useApp } from '../lib/library.jsx';
+import { usePageSeo } from '../lib/usePageSeo.js';
 import MediaCard from '../components/MediaCard.jsx';
 
 const ANIME_STATUS_OPTIONS = [
@@ -43,6 +44,18 @@ export default function TitleDetailPage({ mediaType }) {
   const [lang, setLang] = useState('en');
 
   const { getEntry, upsertLibraryItem, removeLibraryItem, notify } = useApp();
+
+  const yr = item?.seasonYear || item?.year;
+  usePageSeo(
+    item
+      ? {
+          title: `${item.title}${yr ? ` (${yr})` : ''} — ${mediaType === 'manga' ? 'Manga Chapters, Rating & Info' : 'Info, Rating & Synopsis'} | Hekomi`,
+          description: (item.synopsis || `${item.title} on Hekomi.`).slice(0, 158),
+          canonicalPath: mediaType === 'manga' ? `/manga/${item.id}` : `/anime/${item.id}-${item.slug || 'series'}`,
+          robots: 'index, follow, max-image-preview:large',
+        }
+      : {},
+  );
 
   useEffect(() => {
     let active = true;

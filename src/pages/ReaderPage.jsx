@@ -2,9 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 import { apiJson } from '../lib/api.js';
+import { usePageSeo } from '../lib/usePageSeo.js';
 
 export default function ReaderPage() {
   const { mangaId, chapterId } = useParams();
+  usePageSeo({
+    title: 'Manga Reading Room | Hekomi',
+    description: 'Read official MangaDex chapters in the Hekomi Reading Room.',
+    canonicalPath: `/read/${mangaId}/${chapterId}`,
+    robots: 'noindex, follow',
+  });
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [quality, setQuality] = useState('data');

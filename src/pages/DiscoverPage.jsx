@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RotateCcw, Search } from 'lucide-react';
 import { apiJson, formatSeason } from '../lib/api.js';
+import { usePageSeo } from '../lib/usePageSeo.js';
 import MediaCard from '../components/MediaCard.jsx';
 
 const ANIME_FORMATS = ['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL'];
@@ -33,6 +34,22 @@ export default function DiscoverPage() {
   const status = params.get('status') || '';
   const sort = params.get('sort') || 'popular';
   const page = Number(params.get('page') || 1);
+
+  const seoLabel = [season || year ? formatSeason(season, year) : '', genre, type === 'manga' ? 'Manga & Manhwa' : 'Anime']
+    .filter(Boolean)
+    .join(' ');
+  const canonQs = new URLSearchParams();
+  if (type !== 'anime') canonQs.set('type', type);
+  if (genre) canonQs.set('genre', genre);
+  if (season) canonQs.set('season', season);
+  if (year) canonQs.set('year', year);
+
+  usePageSeo({
+    title: q ? `Search "${q}" — Anime & Manga | Hekomi` : `${seoLabel} Catalog — Discover & Filter | Hekomi`,
+    description: `Browse and filter ${seoLabel.toLowerCase()} across past, current, and future seasons on Hekomi.`,
+    canonicalPath: `/discover${canonQs.toString() ? `?${canonQs}` : ''}`,
+    robots: q ? 'noindex, follow' : 'index, follow, max-image-preview:large',
+  });
 
   const [inputValue, setInputValue] = useState(q);
 
