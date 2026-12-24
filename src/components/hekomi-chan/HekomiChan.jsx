@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BookOpen, EyeOff, Moon, MoreHorizontal, Shirt, Sparkles } from 'lucide-react';
 import { apiJson } from '../../lib/api.js';
@@ -8,7 +8,9 @@ import Live2DStage from './Live2DStage.jsx';
 import WardrobeStudio from './WardrobeStudio.jsx';
 import './hekomi-chan.css';
 
-const PREFS_KEY = 'hekomi_vtuber_prefs_v2';
+const Hekomi3DStage = lazy(() => import('./Hekomi3DStage.jsx'));
+
+const PREFS_KEY = 'hekomi_vtuber_prefs_v3';
 const HIDDEN_KEY = 'hekomi_hidden_v2';
 
 function pick(list) {
@@ -22,9 +24,11 @@ function loadPrefs() {
       outfit: VTUBER_OUTFITS.some((o) => o.id === raw.outfit) ? raw.outfit : 'hoodie',
       size: ['compact', 'standard', 'large'].includes(raw.size) ? raw.size : 'standard',
       roam: typeof raw.roam === 'boolean' ? raw.roam : true,
+      engine: raw.engine === '3d' ? '3d' : 'live2d',
+      shaderMode: ['textured', 'clay', 'wireframe'].includes(raw.shaderMode) ? raw.shaderMode : 'textured',
     };
   } catch {
-    return { outfit: 'hoodie', size: 'standard', roam: true };
+    return { outfit: 'hoodie', size: 'standard', roam: true, engine: 'live2d', shaderMode: 'textured' };
   }
 }
 
@@ -106,10 +110,12 @@ export default function HekomiChan() {
     airingPool: [],
     roam: prefs.roam,
     outfit: prefs.outfit,
+    engine: prefs.engine,
+    shaderMode: prefs.shaderMode,
     pathname: location.pathname,
   });
 
-  // Preload all 8 WebP sprites once for instant zero-flicker swaps
+  // Preload all WebP sprites once for instant zero-flicker swaps
   useEffect(() => {
     ALL_SPRITE_URLS.forEach((src) => {
       const img = new Image();
@@ -120,6 +126,8 @@ export default function HekomiChan() {
   useEffect(() => {
     stateRef.current.roam = prefs.roam;
     stateRef.current.outfit = prefs.outfit;
+    stateRef.current.engine = prefs.engine;
+    stateRef.current.shaderMode = prefs.shaderMode;
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
     } catch {}
@@ -317,10 +325,21 @@ export default function HekomiChan() {
     window.hekomiChan = {
       get outfit() { return s.outfit; },
       get mood() { return s.mood; },
-      get engine() { return 'live2d'; },
+      get engine() { return s.engine; },
+      get shaderMode() { return s.shaderMode; },
       setOutfit: (id) => {
         if (VTUBER_OUTFITS.some((o) => o.id === id)) {
           setPrefs((p) => ({ ...p, outfit: id }));
+        }
+      },
+      setEngine: (engine) => {
+        if (engine === 'live2d' || engine === '3d') {
+          setPrefs((p) => ({ ...p, engine }));
+        }
+      },
+      setShaderMode: (shaderMode) => {
+        if (['textured', 'clay', 'wireframe'].includes(shaderMode)) {
+          setPrefs((p) => ({ ...p, shaderMode }));
         }
       },
       setMood: (m) => enterMood(m, 8000),
@@ -533,14 +552,40 @@ export default function HekomiChan() {
           onClick={handleClick}
         >
           <span ref={rigRef} className="hekomi-rig-motion">
-            <Live2DStage
-              outfit={prefs.outfit}
-              mood={mood}
-              walking={walking}
-              faceLeft={faceLeft}
-              hopping={hopping}
-              lookTargetRef={lookTargetRef}
-            />
+            {prefs.engine === '3d' ? (
+              <Suspense
+                fallback={
+                  <Live2DStage
+                    outfit={prefs.outfit}
+                    mood={mood}
+                    walking={walking}
+                    faceLeft={faceLeft}
+                    hopping={hopping}
+                    lookTargetRef={lookTargetRef}
+                  />
+                }
+              >
+                <Hekomi3DStage
+                  outfit={prefs.outfit}
+                  mood={mood}
+                  shaderMode={prefs.shaderMode}
+                  cameraView="front"
+                  walking={walking}
+                  hopping={hopping}
+                  lookTargetRef={lookTargetRef}
+                  onFallback={() => setPrefs((p) => ({ ...p, engine: 'live2d' }))}
+                />
+              </Suspense>
+            ) : (
+              <Live2DStage
+                outfit={prefs.outfit}
+                mood={mood}
+                walking={walking}
+                faceLeft={faceLeft}
+                hopping={hopping}
+                lookTargetRef={lookTargetRef}
+              />
+            )}
           </span>
         </button>
 
@@ -623,15 +668,19 @@ export default function HekomiChan() {
           outfit={prefs.outfit}
           size={prefs.size}
           roam={prefs.roam}
+          engine={prefs.engine}
+          shaderMode={prefs.shaderMode}
           onSelectOutfit={(preset) => {
             setPrefs((p) => ({ ...p, outfit: preset.id }));
-            enterMood('idle', 5000);
+            enterMood(preset.id === 'pajama' ? 'sleep' : 'idle', 5000);
             triggerHop();
             popEmote('✦');
             say(preset.line, { duration: 5200, kicker: preset.name.toUpperCase() });
           }}
           onChangeSize={(size) => setPrefs((p) => ({ ...p, size }))}
           onToggleRoam={(roam) => setPrefs((p) => ({ ...p, roam }))}
+          onChangeEngine={(engine) => setPrefs((p) => ({ ...p, engine }))}
+          onChangeShaderMode={(shaderMode) => setPrefs((p) => ({ ...p, shaderMode }))}
           onClose={() => setStudioOpen(false)}
         />
       )}

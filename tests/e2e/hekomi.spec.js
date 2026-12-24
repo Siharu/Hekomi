@@ -93,7 +93,7 @@ test('Home seasonal switcher toggles Past, Current, and Future anime seasons', a
   await expect(page.locator('#seasonalHeading')).toContainText(/Upcoming next season/i);
 });
 
-test('Live2D VTuber Hekomi-chan renders WebGL mesh, switches outfits in Studio, and reacts', async ({ page, isMobile }) => {
+test('Hekomi-chan defaults to fast Live2D, switches to lazy 3D (Textured/Clay/Wireframe), swaps outfits & poses, and displays Sprite Gallery', async ({ page, isMobile }) => {
   await page.goto('/');
   const spriteBtn = page.locator('#hekomiChanSprite');
   await expect(spriteBtn).toBeVisible();
@@ -113,13 +113,45 @@ test('Live2D VTuber Hekomi-chan renders WebGL mesh, switches outfits in Studio, 
     }
   };
 
-  // Open Live2D Wardrobe Studio and switch outfit
+  // Open Studio
   await openMobileMenuIfNeeded();
   await page.getByRole('button', { name: /open hekomi-chan wardrobe/i }).click();
   await expect(page.getByRole('dialog', { name: /customize hekomi-chan/i })).toBeVisible();
 
+  // Verify hekomi-v2.glb serves cleanly (> 500 KB)
+  const glbCheck = await page.evaluate(async () => {
+    const r = await fetch('/hekomi-chan/hekomi-v2.glb');
+    return { ok: r.ok, size: (await r.arrayBuffer()).byteLength };
+  });
+  expect(glbCheck.ok).toBe(true);
+  expect(glbCheck.size).toBeGreaterThan(500000);
+
+  // Switch to 3D Textured, Clay, Wireframe, then back to Textured
+  await page.locator('[data-hekomi-mode="textured"]').click();
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.engine)).toBe('3d');
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.shaderMode)).toBe('textured');
+  await expect(page.locator('.hekomi-studio canvas[data-hekomi-3d="true"]')).toBeVisible({ timeout: 10000 });
+
+  await page.locator('[data-hekomi-mode="clay"]').click();
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.shaderMode)).toBe('clay');
+
+  await page.locator('[data-hekomi-mode="wireframe"]').click();
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.shaderMode)).toBe('wireframe');
+
+  await page.locator('[data-hekomi-mode="textured"]').click();
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.shaderMode)).toBe('textured');
+
+  // Switch outfits (Pajama + School)
+  await page.locator('[data-hekomi-outfit="pajama"]').click();
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.outfit)).toBe('pajama');
   await page.locator('[data-hekomi-outfit="school"]').click();
   await expect.poll(() => page.evaluate(() => window.hekomiChan.outfit)).toBe('school');
+
+  // Open Sprites & Renders gallery tab and verify images render
+  await page.locator('[data-studio-tab="gallery"]').click();
+  await expect(page.locator('.hekomi-gallery-card img').first()).toBeVisible();
+  await expect(page.locator('.hekomi-gallery-card')).toHaveCount(14);
+  await page.locator('[data-studio-tab="rig"]').click();
 
   // Escape closes Studio
   await page.keyboard.press('Escape');
