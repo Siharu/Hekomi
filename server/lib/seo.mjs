@@ -507,12 +507,14 @@ export function renderSeoHtml(templateHtml, seo) {
     `<!-- SEO:START -->\n    ${seoHeadBlock}\n    <!-- SEO:END -->`,
   );
 
-  // Inject crawlable semantic fallback HTML inside <div id="root"> (replaced cleanly on React mount)
+  // Inject real, visible semantic HTML inside <div id="root"> (replaced cleanly on React mount; zero hidden-text cloaking)
   if (seo.bodyHtml) {
-    html = html.replace(
-      '<div id="root"></div>',
-      `<div id="root"><div class="ssr-seo-fallback" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">${seo.bodyHtml}</div></div>`,
-    );
+    const ssrMarkup = `<!-- SSR:START --><div class="ssr-shell" style="max-width:1180px;margin:0 auto;padding:32px 20px;color:#f3f1ea;font-family:system-ui,-apple-system,sans-serif;line-height:1.6">${seo.bodyHtml}</div><!-- SSR:END -->`;
+    if (/<!--\s*SSR:START\s*-->[\s\S]*?<!--\s*SSR:END\s*-->/.test(html)) {
+      html = html.replace(/<!--\s*SSR:START\s*-->[\s\S]*?<!--\s*SSR:END\s*-->/, ssrMarkup);
+    } else {
+      html = html.replace('<div id="root"></div>', `<div id="root">${ssrMarkup}</div>`);
+    }
   }
 
   return html;

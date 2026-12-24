@@ -12,7 +12,7 @@ test('all primary and legacy routes load with zero JS errors and modern typograp
 
   expect(errors).toEqual([]);
 
-  // Verify modern Bricolage Grotesque / Inter Tight font stack (no Georgia fallback!)
+  // Verify modern Plus Jakarta Sans / DM Sans font stack (no Georgia fallback!)
   await page.goto('/');
   await page.waitForSelector('h1');
   const fonts = await page.evaluate(() => {
@@ -21,9 +21,9 @@ test('all primary and legacy routes load with zero JS errors and modern typograp
     const h1Font = h1 ? getComputedStyle(h1).fontFamily : '';
     return { bodyFont, h1Font };
   });
-  expect(fonts.bodyFont.toLowerCase()).toContain('inter tight');
+  expect(fonts.bodyFont.toLowerCase()).toContain('dm sans');
   expect(fonts.bodyFont.toLowerCase()).not.toContain('georgia');
-  expect(fonts.h1Font.toLowerCase()).toContain('bricolage grotesque');
+  expect(fonts.h1Font.toLowerCase()).toContain('plus jakarta sans');
   expect(fonts.h1Font.toLowerCase()).not.toContain('georgia');
 });
 
@@ -93,30 +93,33 @@ test('Home seasonal switcher toggles Past, Current, and Future anime seasons', a
   await expect(page.locator('#seasonalHeading')).toContainText(/Upcoming next season/i);
 });
 
-test('3D Blender Hekomi-chan renders WebGL model with wrapped 2D textures, switches outfits & 2D mode in Studio, and reacts', async ({ page }) => {
+test('Live2D VTuber Hekomi-chan renders WebGL mesh, switches outfits in Studio, and reacts', async ({ page, isMobile }) => {
   await page.goto('/');
   const spriteBtn = page.locator('#hekomiChanSprite');
   await expect(spriteBtn).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(window.hekomiChan))).toBe(true);
-  await expect.poll(() => page.evaluate(() => window.hekomiChan.renderMode)).toBe('3d');
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.engine)).toBe('live2d');
 
-  // Verify 3D WebGL canvas (or graceful 2D fallback if software WebGL unavailable)
-  const has3dOrFallback = await page.locator('#hekomiChanSprite canvas[data-hekomi-3d="true"], #hekomiChanSprite img.hekomi-sprite-img').first().isVisible();
-  expect(has3dOrFallback).toBe(true);
+  // Verify Live2D WebGL canvas (or graceful 2D sprite fallback if software WebGL unavailable)
+  const hasLive2dOrFallback = await page
+    .locator('#hekomiChanSprite canvas[data-hekomi-live2d="true"], #hekomiChanSprite img.hekomi-sprite-img')
+    .first()
+    .isVisible();
+  expect(hasLive2dOrFallback).toBe(true);
 
-  // Open 3D Wardrobe Studio and switch outfit + test 2D/3D engine switch
+  const openMobileMenuIfNeeded = async () => {
+    if (isMobile) {
+      await page.locator('.hekomi-mobile-menu-btn').click();
+    }
+  };
+
+  // Open Live2D Wardrobe Studio and switch outfit
+  await openMobileMenuIfNeeded();
   await page.getByRole('button', { name: /open hekomi-chan wardrobe/i }).click();
   await expect(page.getByRole('dialog', { name: /customize hekomi-chan/i })).toBeVisible();
 
   await page.locator('[data-hekomi-outfit="school"]').click();
   await expect.poll(() => page.evaluate(() => window.hekomiChan.outfit)).toBe('school');
-
-  // Switch to 2D Illustrated Sprite and back to 3D Blender Model
-  await page.locator('[data-hekomi-mode="2d"]').click();
-  await expect.poll(() => page.evaluate(() => window.hekomiChan.renderMode)).toBe('2d');
-  await expect(page.locator('#hekomiChanSprite img.hekomi-sprite-img')).toHaveAttribute('src', /\/hekomi-chan\/school\.webp$/);
-  await page.locator('[data-hekomi-mode="3d"]').click();
-  await expect.poll(() => page.evaluate(() => window.hekomiChan.renderMode)).toBe('3d');
 
   // Escape closes Studio
   await page.keyboard.press('Escape');
@@ -129,10 +132,12 @@ test('3D Blender Hekomi-chan renders WebGL model with wrapped 2D textures, switc
   await expect.poll(() => page.evaluate(() => window.hekomiChan.mood)).toBe('pout');
 
   // Nap button triggers cozy sleep pose
+  await openMobileMenuIfNeeded();
   await page.getByRole('button', { name: /take a nap/i }).click();
   await expect.poll(() => page.evaluate(() => window.hekomiChan.mood)).toBe('sleep');
 
   // Recommendation picks a real anime from our catalog
+  await openMobileMenuIfNeeded();
   await page.getByRole('button', { name: /recommend/i }).click();
   await expect(page.locator('.hekomi-rec-link')).toBeVisible({ timeout: 5000 });
 });
@@ -141,27 +146,26 @@ test('Offline-First PWA registers Service Worker, caches Offline Pack, and keeps
   await page.goto('/');
   await page.waitForSelector('h1');
 
-  // Verify /sw.js and 3D Blender GLB are served cleanly
+  // Verify /sw.js and Live2D VTuber WebP sprite are served cleanly
   const swCheck = await page.evaluate(async () => {
     const swRes = await fetch('/sw.js');
-    const glbRes = await fetch('/hekomi-chan/hekomi-3d.glb');
+    const spriteRes = await fetch('/hekomi-chan/idle.webp');
     await navigator.serviceWorker.ready;
     return {
       swOk: swRes.ok,
-      glbOk: glbRes.ok,
-      glbType: glbRes.headers.get('content-type') || '',
-      glbSize: (await glbRes.arrayBuffer()).byteLength,
+      spriteOk: spriteRes.ok,
+      spriteSize: (await spriteRes.arrayBuffer()).byteLength,
       hasReg: Boolean(await navigator.serviceWorker.getRegistration()),
     };
   });
   expect(swCheck.swOk).toBe(true);
-  expect(swCheck.glbOk).toBe(true);
-  expect(swCheck.glbSize).toBeGreaterThan(100000);
+  expect(swCheck.spriteOk).toBe(true);
+  expect(swCheck.spriteSize).toBeGreaterThan(10000);
   expect(swCheck.hasReg).toBe(true);
 
   // Trigger Save for Offline button
   await page.getByRole('button', { name: /save for offline/i }).click();
-  await expect(page.getByRole('button', { name: /offline pack ready/i })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: /offline ready/i })).toBeVisible({ timeout: 15000 });
 
   // Go truly offline and reload — app + cached API must keep rendering cleanly!
   await context.setOffline(true);

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -n api,web -c magenta,cyan \"PORT=4174 node server.mjs\" \"vite\"",
-    "build": "node scripts/build-sitemap.mjs && vite build",
+    "build": "node scripts/build-sitemap.mjs && vite build && node scripts/prerender-index.mjs",
     "start": "node server.mjs",
     "sync:data": "node scripts/sync-data.mjs",
     "test:unit": "vitest run",
@@ -20,8 +20,7 @@
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.6.0",
-    "three": "^0.188.0"
+    "react-router-dom": "^7.6.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.52.0",

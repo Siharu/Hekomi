@@ -51,9 +51,11 @@ export default function Layout({ children }) {
     notify,
   } = useApp();
   const [query, setQuery] = useState('');
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [audioMenuOpen, setAudioMenuOpen] = useState(false);
   const [offline, setOffline] = useState({ online: true, swReady: false, canInstall: false, syncing: false, syncProgress: 0, syncedAt: null });
   const searchRef = useRef(null);
+  const mobileSearchRef = useRef(null);
   const audioWrapRef = useRef(null);
   const navigate = useNavigate();
 
@@ -65,7 +67,10 @@ export default function Layout({ children }) {
         e.preventDefault();
         searchRef.current?.focus();
       }
-      if (e.key === 'Escape') setAudioMenuOpen(false);
+      if (e.key === 'Escape') {
+        setAudioMenuOpen(false);
+        setMobileSearchOpen(false);
+      }
     };
     const onOutside = (e) => {
       if (audioWrapRef.current && !audioWrapRef.current.contains(e.target)) {
@@ -85,6 +90,8 @@ export default function Layout({ children }) {
     const q = query.trim();
     navigate(q ? `/discover?q=${encodeURIComponent(q)}` : '/discover');
     searchRef.current?.blur();
+    mobileSearchRef.current?.blur();
+    setMobileSearchOpen(false);
   };
 
   const ThemeIcon = THEME_META[themePref]?.Icon || Moon;
@@ -138,6 +145,19 @@ export default function Layout({ children }) {
 
             <button
               type="button"
+              className="theme-pill mobile-search-trigger"
+              onClick={() => {
+                setMobileSearchOpen((v) => !v);
+                setTimeout(() => mobileSearchRef.current?.focus(), 40);
+              }}
+              aria-label="Search anime and manga"
+              aria-expanded={mobileSearchOpen}
+            >
+              <Search size={15} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
               className="theme-pill"
               onClick={() => setMoodModalOpen(true)}
               title="What should I watch tonight?"
@@ -163,7 +183,7 @@ export default function Layout({ children }) {
               {audioMenuOpen && (
                 <div className="audio-popover" role="dialog" aria-label="Audio & Ambience Settings">
                   <div className="audio-pop-head">
-                    <span className="mono" style={{ fontSize: 10.5, letterSpacing: '0.1em', color: 'var(--muted)' }}>
+                    <span className="mono" style={{ fontSize: 10.5, letterSpacing: '0.08em', color: 'var(--muted)', fontWeight: 700 }}>
                       AFTER-HOURS AUDIO
                     </span>
                     <button
@@ -226,6 +246,25 @@ export default function Layout({ children }) {
             </button>
           </div>
         </div>
+
+        {mobileSearchOpen && (
+          <div className="mobile-search-bar">
+            <form className="container" onSubmit={handleSearch} role="search" style={{ display: 'flex', gap: 8 }}>
+              <input
+                ref={mobileSearchRef}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search 2,700+ anime, manga, studios..."
+                aria-label="Mobile search anime and manga"
+                style={{ flex: 1 }}
+              />
+              <button type="submit" className="btn btn-primary btn-sm">
+                Search
+              </button>
+            </form>
+          </div>
+        )}
       </header>
 
       {!offline.online && (
@@ -233,7 +272,7 @@ export default function Layout({ children }) {
           <div className="container" style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', fontSize: 12.5 }}>
             <WifiOff size={14} />
             <span>
-              <strong>Offline Mode</strong> — browsing your cached Hekomi catalog, weekly calendar, library, profile, and 3D Hekomi-chan.
+              <strong>Offline Mode</strong> — browsing your cached Hekomi catalog, schedule, library, and Live2D Hekomi-chan.
             </span>
           </div>
         </div>
@@ -243,36 +282,38 @@ export default function Layout({ children }) {
 
       <footer className="site-footer">
         <div className="container footer-inner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <Database size={15} color="var(--mint)" aria-hidden="true" />
-            <span>
-              <strong>Hekomi v2.0</strong> — offline-ready catalog snapshot + 3D Blender Hekomi-chan.
+          <div className="footer-brand-row">
+            <span className="footer-colophon">
+              <Database size={14} color="var(--mint)" aria-hidden="true" />
+              <strong>Hekomi</strong> · Self-owned anime &amp; manga index
             </span>
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={offline.syncing || !offline.online}
-              onClick={async () => {
-                const res = await syncOfflinePack();
-                if (res) notify(`Saved ${res.count || 'core'} catalog & 3D assets for offline use!`);
-              }}
-            >
-              <HardDriveDownload size={13} />
-              {offline.syncing
-                ? `Caching ${offline.syncProgress}%…`
-                : offline.syncedAt
-                  ? 'Offline Pack Ready · Refresh'
-                  : 'Save for Offline'}
-            </button>
-            {offline.canInstall && (
+            <div className="footer-offline-actions">
               <button
                 type="button"
-                className="btn btn-mint btn-sm"
-                onClick={() => promptPwaInstall()}
+                className="btn btn-sm"
+                disabled={offline.syncing || !offline.online}
+                onClick={async () => {
+                  const res = await syncOfflinePack();
+                  if (res) notify(`Saved ${res.count || 'core'} catalog & Live2D assets for offline use!`);
+                }}
               >
-                <Download size={13} /> Install App
+                <HardDriveDownload size={13} />
+                {offline.syncing
+                  ? `Caching ${offline.syncProgress}%…`
+                  : offline.syncedAt
+                    ? 'Offline Ready'
+                    : 'Save for Offline'}
               </button>
-            )}
+              {offline.canInstall && (
+                <button
+                  type="button"
+                  className="btn btn-mint btn-sm"
+                  onClick={() => promptPwaInstall()}
+                >
+                  <Download size={13} /> Install
+                </button>
+              )}
+            </div>
           </div>
           <div className="footer-links">
             <Link to="/season/fall-2026">Fall 2026</Link>
@@ -281,8 +322,8 @@ export default function Layout({ children }) {
             <Link to="/genre/fantasy">Fantasy</Link>
             <Link to="/genre/romance">Romance</Link>
             <Link to="/calendar">Calendar</Link>
-            <Link to="/profile">Profile &amp; 3×3</Link>
-            <Link to="/library">Library &amp; MAL</Link>
+            <Link to="/profile">Profile</Link>
+            <Link to="/library">Library</Link>
             <a href="https://github.com/Siharu/Hekomi" target="_blank" rel="noreferrer">
               GitHub ↗
             </a>

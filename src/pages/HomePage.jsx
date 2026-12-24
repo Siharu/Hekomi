@@ -7,7 +7,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Database,
   Star,
 } from 'lucide-react';
 import { apiJson, coverSrc, formatScore, formatSeason, mediaUrl } from '../lib/api.js';
@@ -248,7 +247,7 @@ export default function HomePage() {
         <section className="section" aria-labelledby="airingTodayHeading">
           <div className="section-head">
             <div>
-              <span className="eyebrow">01 / Broadcast · {WEEKDAYS[data.todayWeekday] || 'Today'} (JST)</span>
+              <span className="eyebrow">Broadcast · {WEEKDAYS[data.todayWeekday] || 'Today'} (JST)</span>
               <h2 id="airingTodayHeading">Airing today</h2>
             </div>
             <Link to="/calendar" className="btn btn-sm">
@@ -282,7 +281,7 @@ export default function HomePage() {
         <div className="section-head">
           <div>
             <span className="eyebrow">
-              02 / Seasons · {formatSeason(activeSeason.season, activeSeason.year)}
+              Seasonal Lineup · {formatSeason(activeSeason.season, activeSeason.year)}
             </span>
             <h2 id="seasonalHeading">
               {seasonTab === 'past'
@@ -293,7 +292,7 @@ export default function HomePage() {
             </h2>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <div className="season-head-controls">
             <div className="segmented" role="tablist" aria-label="Anime season selector">
               <button
                 type="button"
@@ -343,7 +342,7 @@ export default function HomePage() {
       <section className="section" aria-labelledby="trendingHeading">
         <div className="section-head">
           <div>
-            <span className="eyebrow">03 / Momentum</span>
+            <span className="eyebrow">Trending Now</span>
             <h2 id="trendingHeading">Trending anime</h2>
           </div>
           <Link to="/discover?type=anime&sort=trending" className="btn btn-sm">
@@ -361,7 +360,7 @@ export default function HomePage() {
       <section className="section" aria-labelledby="rankingsHeading">
         <div className="section-head">
           <div>
-            <span className="eyebrow">04 / Charts</span>
+            <span className="eyebrow">Top Charts</span>
             <h2 id="rankingsHeading">Top ranked across Hekomi</h2>
           </div>
         </div>
@@ -435,7 +434,7 @@ export default function HomePage() {
       <section className="section" aria-labelledby="mangaRailHeading">
         <div className="section-head">
           <div>
-            <span className="eyebrow">05 / Official MangaDex Catalog</span>
+            <span className="eyebrow">Official MangaDex</span>
             <h2 id="mangaRailHeading">Popular manga &amp; manhwa</h2>
           </div>
           <Link to="/discover?type=manga" className="btn btn-sm">
@@ -451,35 +450,6 @@ export default function HomePage() {
 
       {/* ── Meme Corner ── */}
       <MemeCorner />
-
-      {/* ── Self-Owned Data Transparency Strip ── */}
-      {data.meta && (
-        <section className="data-provenance" aria-label="Hekomi self-owned data snapshot">
-          <div>
-            <span className="eyebrow" style={{ marginBottom: 5 }}>
-              <Database size={12} /> Self-supported catalog
-            </span>
-            <h3>Served directly from Hekomi&apos;s own snapshot</h3>
-            <p>
-              Seeded from the open <strong>manami-project</strong> anime database (ODbL) and refreshed weekly via GitHub Actions with AniList &amp; MangaDex metadata. Search, browse, seasons, and schedules stay live even if external APIs go down.
-            </p>
-          </div>
-          <div className="data-stats">
-            <div className="stat-chip">
-              <strong>{(data.meta.counts?.totalAnimeSearchable || 0).toLocaleString()}</strong>
-              <span>Searchable anime</span>
-            </div>
-            <div className="stat-chip">
-              <strong>{(data.meta.counts?.manga || 0).toLocaleString()}</strong>
-              <span>Manga &amp; manhwa</span>
-            </div>
-            <div className="stat-chip">
-              <strong>{data.meta.counts?.airing || 0}</strong>
-              <span>Weekly episodes</span>
-            </div>
-          </div>
-        </section>
-      )}
     </div>
   );
 }

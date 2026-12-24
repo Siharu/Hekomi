@@ -37,7 +37,7 @@ describe('Server-side SEO, structured data, sitemap, and robots', () => {
     expect(html).toContain('"@type":"WebSite"');
     expect(html).toContain('"@type":"SearchAction"');
     expect(html).toContain('"@type":"Organization"');
-    expect(html).toContain('ssr-seo-fallback');
+    expect(html).toContain('ssr-shell');
   });
 
   it('serves clean /season/:seasonYear and /genre/:slug SEO landing pages with ItemList JSON-LD', async () => {

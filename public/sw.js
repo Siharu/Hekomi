@@ -1,15 +1,14 @@
 /**
- * Hekomi Offline-First Service Worker (PWA v2)
- * - Precaches core app shell + 3D Hekomi-chan GLB model & wrapped textures
+ * Hekomi Offline-First Service Worker (PWA v3)
+ * - Lean precache (app shell + icons only; never blocks first load with large binaries)
  * - Network-first with cached SPA shell fallback for all page navigations
  * - Stale-while-revalidate for Hekomi catalog, calendar, and anime/manga APIs
- * - Cache-first for hashed /assets/*, /hekomi-chan/*, and cover images
- * - On-demand SYNC_OFFLINE_PACK command to prefetch catalog + 3D assets for offline travel
+ * - Cache-first for hashed /assets/*, /hekomi-chan/* sprites, and cover images
  */
 
-const SHELL_CACHE = 'hekomi-shell-v2';
-const API_CACHE = 'hekomi-api-v2';
-const MEDIA_CACHE = 'hekomi-media-v2';
+const SHELL_CACHE = 'hekomi-shell-v3';
+const API_CACHE = 'hekomi-api-v3';
+const MEDIA_CACHE = 'hekomi-media-v3';
 const VALID_CACHES = new Set([SHELL_CACHE, API_CACHE, MEDIA_CACHE]);
 
 const PRECACHE_URLS = [
@@ -17,7 +16,6 @@ const PRECACHE_URLS = [
   '/manifest.webmanifest',
   '/icon.svg',
   '/hekomi-dual-mark.svg',
-  '/hekomi-chan/hekomi-3d.glb',
   '/hekomi-chan/idle.webp',
 ];
 
@@ -30,16 +28,6 @@ const OFFLINE_PACK_URLS = [
   '/api/catalog?type=anime&sort=score&page=1&limit=24',
   '/api/catalog?type=manga&sort=popular&page=1&limit=24',
   '/api/mood-pick?mood=cozy&commitment=any&minScore=75&finishedOnly=0&exclude=',
-  '/hekomi-chan/hekomi-3d.glb',
-  '/hekomi-chan/tex-face-idle.png',
-  '/hekomi-chan/tex-face-happy.png',
-  '/hekomi-chan/tex-face-pout.png',
-  '/hekomi-chan/tex-face-read.png',
-  '/hekomi-chan/tex-face-sleep.png',
-  '/hekomi-chan/tex-outfit-hoodie.png',
-  '/hekomi-chan/tex-outfit-school.png',
-  '/hekomi-chan/tex-outfit-date.png',
-  '/hekomi-chan/tex-outfit-cyber.png',
   '/hekomi-chan/idle.webp',
   '/hekomi-chan/happy.webp',
   '/hekomi-chan/pout.webp',
@@ -106,7 +94,6 @@ async function networkFirstNavigation(request) {
     const res = await fetch(request);
     if (res && res.ok) {
       cache.put(request, res.clone()).catch(() => {});
-      // Keep root shell warm too
       if (new URL(request.url).pathname === '/') {
         cache.put('/', res.clone()).catch(() => {});
       }
@@ -118,7 +105,7 @@ async function networkFirstNavigation(request) {
     const rootShell = await cache.match('/');
     if (rootShell) return rootShell;
     return new Response(
-      '<!doctype html><html><body style="background:#0c0d11;color:#f3f1ea;font-family:system-ui;padding:40px"><h1>Hekomi Offline</h1><p>Open Hekomi once while online to cache the app shell and catalog.</p></body></html>',
+      '<!doctype html><html><body style="background:#0e0f16;color:#f4f2ec;font-family:system-ui;padding:40px"><h1>Hekomi Offline</h1><p>Open Hekomi once while online to cache the app shell and catalog.</p></body></html>',
       { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
     );
   }
@@ -129,35 +116,28 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-
-  // Never intercept cross-origin audio streams or OAuth endpoints
   if (url.pathname.startsWith('/api/mal/auth')) return;
 
-  // Same-origin handling
   if (url.origin === self.location.origin) {
-    // 1. HTML Navigation requests -> network-first, SPA shell fallback when offline
     if (request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')) {
       event.respondWith(networkFirstNavigation(request));
       return;
     }
 
-    // 2. Static assets, 3D model, sprites, icons -> cache-first
     if (
       url.pathname.startsWith('/assets/') ||
       url.pathname.startsWith('/hekomi-chan/') ||
-      /\.(png|jpg|jpeg|webp|svg|ico|glb|woff2|css|js)$/i.test(url.pathname)
+      /\.(png|jpg|jpeg|webp|svg|ico|woff2|css|js)$/i.test(url.pathname)
     ) {
       event.respondWith(cacheFirst(request, SHELL_CACHE));
       return;
     }
 
-    // 3. Proxied cover art -> cache-first in MEDIA_CACHE
     if (url.pathname === '/api/img') {
       event.respondWith(cacheFirst(request, MEDIA_CACHE));
       return;
     }
 
-    // 4. Hekomi JSON APIs -> stale-while-revalidate in API_CACHE
     if (url.pathname.startsWith('/api/')) {
       event.respondWith(staleWhileRevalidate(request, API_CACHE));
       return;
@@ -165,7 +145,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cross-origin cover art (AniList / MangaDex / Google Fonts) -> cache-first
   if (
     url.hostname === 's4.anilist.co' ||
     url.hostname === 'fonts.googleapis.com' ||
@@ -218,7 +197,6 @@ self.addEventListener('message', (event) => {
         port?.postMessage({ type: 'PROGRESS', completed, total });
       }
 
-      // Warm cover thumbnails in background (best effort)
       await Promise.allSettled(
         [...extraCovers].slice(0, 28).map(async (imgUrl) => {
           try {

@@ -1,71 +1,72 @@
-/* Hekomi Editorial Design System
-   Restrained Japanese print & cinema-inspired palette.
-   Zero neon glows, zero radial purple fog — posters and typography lead. */
+/* Hekomi v2.5 Anime Media Design System
+   Warm, tactile Japanese consumer anime app aesthetic (Plus Jakarta Sans + DM Sans + Zen Maru Gothic).
+   Poster artwork leads — soft translucent surfaces, gentle rounded geometry, zero stiff wireframe boxes. */
 
 :root {
-  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
-  --font-ui: 'Inter Tight', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-jp: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-display: 'Plus Jakarta Sans', 'Zen Maru Gothic', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'DM Sans', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-ui);
+  --font-jp: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+  --font-mono: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
 
-  --radius-xs: 3px;
-  --radius-sm: 5px;
-  --radius-md: 7px;
-  --radius-lg: 10px;
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
 
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Midnight (Sumi Ink) */
-  --bg: #0c0d11;
-  --bg-elevated: #111319;
-  --surface: #14161e;
-  --surface-2: #1b1e28;
-  --surface-header: rgba(12, 13, 17, 0.92);
-  --line: #232632;
-  --line-strong: #363b4d;
+  /* Midnight (Warm Cinema Ink) */
+  --bg: #0d0e15;
+  --bg-elevated: #131520;
+  --surface: #171926;
+  --surface-2: #202336;
+  --surface-header: rgba(13, 14, 21, 0.86);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
 
-  --text: #eeece6;
-  --text-2: #a4a7b4;
-  --muted: #6e7282;
+  --text: #f4f2ec;
+  --text-2: #adb2c6;
+  --muted: #7a8098;
 
-  --accent: #e55b72;
+  --accent: #f05a74;
   --accent-ink: #ffffff;
-  --violet: #a894f9;
-  --violet-ink: #110e1f;
-  --mint: #6ec4b0;
-  --mint-ink: #091f1a;
-  --amber: #e2b45d;
-  --danger: #eb6b75;
+  --violet: #b09cff;
+  --violet-ink: #120e24;
+  --mint: #5cd6b3;
+  --mint-ink: #072019;
+  --amber: #f5c05b;
+  --danger: #f26b78;
 
-  --hero-scrim: linear-gradient(90deg, #0c0d11 0%, rgba(12, 13, 17, 0.9) 42%, rgba(12, 13, 17, 0.34) 76%, rgba(12, 13, 17, 0.65) 100%);
-  --hero-scrim-bottom: linear-gradient(180deg, transparent 48%, #0c0d11 100%);
+  --hero-scrim: linear-gradient(90deg, rgba(13, 14, 21, 0.96) 0%, rgba(13, 14, 21, 0.84) 44%, rgba(13, 14, 21, 0.25) 78%, rgba(13, 14, 21, 0.52) 100%);
+  --hero-scrim-bottom: linear-gradient(180deg, transparent 42%, rgba(13, 14, 21, 0.98) 100%);
   color-scheme: dark;
 }
 
 html[data-theme='dawn'] {
-  /* Dawn (Warm Japanese Paper) */
-  --bg: #f6f3eb;
-  --bg-elevated: #faf8f3;
+  /* Dawn (Warm Editorial Paper) */
+  --bg: #f7f5ef;
+  --bg-elevated: #fcfbf8;
   --surface: #ffffff;
-  --surface-2: #eeeadf;
-  --surface-header: rgba(246, 243, 235, 0.94);
-  --line: #e0dbd0;
-  --line-strong: #c4bdb0;
+  --surface-2: #f0ede4;
+  --surface-header: rgba(247, 245, 239, 0.88);
+  --line: rgba(22, 24, 34, 0.09);
+  --line-strong: rgba(22, 24, 34, 0.18);
 
-  --text: #16171d;
-  --text-2: #4e505e;
-  --muted: #7c7e8c;
+  --text: #161822;
+  --text-2: #4e5368;
+  --muted: #7c8299;
 
-  --accent: #c93b55;
+  --accent: #d93f5c;
   --accent-ink: #ffffff;
-  --violet: #5d45c2;
+  --violet: #6249cc;
   --violet-ink: #ffffff;
-  --mint: #167a65;
+  --mint: #12856a;
   --mint-ink: #ffffff;
-  --amber: #a87114;
-  --danger: #c43642;
+  --amber: #b37712;
+  --danger: #cc3946;
 
-  --hero-scrim: linear-gradient(90deg, #121319 0%, rgba(18, 19, 25, 0.86) 44%, rgba(18, 19, 25, 0.28) 78%, rgba(18, 19, 25, 0.6) 100%);
-  --hero-scrim-bottom: linear-gradient(180deg, transparent 50%, rgba(18, 19, 25, 0.92) 100%);
+  --hero-scrim: linear-gradient(90deg, rgba(15, 16, 24, 0.94) 0%, rgba(15, 16, 24, 0.78) 46%, rgba(15, 16, 24, 0.22) 80%, rgba(15, 16, 24, 0.55) 100%);
+  --hero-scrim-bottom: linear-gradient(180deg, transparent 44%, rgba(15, 16, 24, 0.92) 100%);
   color-scheme: light;
 }
