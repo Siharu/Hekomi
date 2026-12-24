@@ -98,13 +98,16 @@ export const SEO_GENRES = [
 const EXPLORE_LINKS = [
   ['Anime catalog', '/catalog/anime'],
   ['Manga catalog', '/catalog/manga'],
-  ['Psychological anime', '/genres/anime/psychological'],
+  ['Action anime', '/genres/anime/action'],
+  ['Adventure anime', '/genres/anime/adventure'],
   ['Fantasy anime', '/genres/anime/fantasy'],
-  ['Horror anime', '/genres/anime/horror'],
-  ['Mystery anime', '/genres/anime/mystery'],
   ['Romance anime', '/genres/anime/romance'],
   ['Sci-Fi anime', '/genres/anime/sci-fi'],
+  ['Mystery anime', '/genres/anime/mystery'],
+  ['Psychological anime', '/genres/anime/psychological'],
+  ['Horror anime', '/genres/anime/horror'],
   ['Slice of Life anime', '/genres/anime/slice-of-life'],
+  ['Supernatural anime', '/genres/anime/supernatural'],
 ];
 
 export function escapeHtml(str) {
@@ -160,9 +163,19 @@ function coreSchemas(origin, canonical) {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       name: SITE_NAME,
+      alternateName: ['Hekomi Anime', 'Hekomi Manga', 'へこみ'],
       url: canonical,
       description: 'Discover anime and manga with cover art, synopses, genres, scores, watchlist tracking and a personal reading library.',
+      keywords: 'anime, manga, anime tracker, manga tracker, MyAnimeList watchlist, seasonal anime, weekly anime schedule, anime genres',
       inLanguage: 'en',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: `${origin}/discover?q={search_term_string}`,
+        },
+        'query-input': 'required name=search_term_string',
+      },
     },
     {
       '@context': 'https://schema.org',
@@ -180,6 +193,12 @@ function coreSchemas(origin, canonical) {
       operatingSystem: 'Web',
       url: canonical,
       description: 'A personal anime and manga discovery, tracking and reading workspace.',
+      keywords: 'anime, manga, watchlist tracker, MyAnimeList, seasonal anime, airing calendar, manga reader',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
     },
   ];
 }
@@ -747,6 +766,7 @@ export function renderSeoHtml(templateHtml, seo) {
     `<link rel="canonical" href="${escapeHtml(seo.canonical)}" />`,
     `<link rel="sitemap" type="application/xml" href="/sitemap.xml" />`,
     `<meta property="og:type" content="${escapeHtml(seo.ogType)}" />`,
+    `<meta property="og:locale" content="en_US" />`,
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
     `<meta property="og:title" content="${escapeHtml(seo.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(seo.description)}" />`,

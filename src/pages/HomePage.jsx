@@ -92,8 +92,39 @@ export default function HomePage() {
   };
   const activeSeason = seasonalBuckets[seasonTab] || seasonalBuckets.current;
 
+  const GENRE_TAGS = [
+    { label: 'Anime Catalog', to: '/catalog/anime' },
+    { label: 'Manga Catalog', to: '/catalog/manga' },
+    { label: 'Action', to: '/genres/anime/action' },
+    { label: 'Adventure', to: '/genres/anime/adventure' },
+    { label: 'Fantasy', to: '/genres/anime/fantasy' },
+    { label: 'Romance', to: '/genres/anime/romance' },
+    { label: 'Sci-Fi', to: '/genres/anime/sci-fi' },
+    { label: 'Mystery', to: '/genres/anime/mystery' },
+    { label: 'Psychological', to: '/genres/anime/psychological' },
+    { label: 'Horror', to: '/genres/anime/horror' },
+    { label: 'Slice of Life', to: '/genres/anime/slice-of-life' },
+    { label: 'Supernatural', to: '/genres/anime/supernatural' },
+  ];
+
   return (
     <div>
+      <header className="home-seo-intro">
+        <div className="home-seo-copy">
+          <h1 className="home-brand-h1">Hekomi — Discover Anime &amp; Manga, Track Your Watchlist</h1>
+          <p className="home-brand-sub">
+            Discover anime and manga by genre, explore seasonal lineups and weekly JST broadcasts, and track your MyAnimeList watchlist.
+          </p>
+        </div>
+        <nav className="home-genre-tags" aria-label="Browse anime and manga by genre">
+          {GENRE_TAGS.map((tag) => (
+            <Link key={tag.to} to={tag.to} className="home-genre-tag">
+              {tag.label}
+            </Link>
+          ))}
+        </nav>
+      </header>
+
       {/* ── Editorial Cinema Spotlight ── */}
       {activeHero && (
         <section className="spotlight" aria-label="Featured spotlight">
@@ -134,7 +165,7 @@ export default function HomePage() {
               </div>
 
               {activeHero.titleNative && <div className="spotlight-jp">{activeHero.titleNative}</div>}
-              <h1 className="spotlight-title">{activeHero.title}</h1>
+              <h2 className="spotlight-title">{activeHero.title}</h2>
               <p className="spotlight-synopsis">{activeHero.synopsis}</p>
 
               <div className="spotlight-actions">

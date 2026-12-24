@@ -35,12 +35,18 @@ describe('Restored a819034 Server-side SEO, structured data, sitemap, and robots
     expect(html).toContain('/assets/hekomi-social.svg');
     expect(html).toContain('rel="canonical"');
     expect(html).toContain('"@type":"WebSite"');
+    expect(html).toContain('"alternateName":["Hekomi Anime","Hekomi Manga","へこみ"]');
+    expect(html).toContain('"@type":"SearchAction"');
     expect(html).toContain('"@type":"Organization"');
     expect(html).toContain('"@type":"WebApplication"');
+    expect(html).toContain('"@type":"Offer"');
+    expect(html).toContain('property="og:locale" content="en_US"');
     expect(html).not.toContain('name="keywords"');
     expect(html).toContain('/catalog/anime');
     expect(html).toContain('/catalog/manga');
-    expect(html).toContain('/genres/anime/fantasy');
+    for (const slug of ['action', 'adventure', 'fantasy', 'horror', 'mystery', 'psychological', 'romance', 'sci-fi', 'slice-of-life', 'supernatural']) {
+      expect(html).toContain(`/genres/anime/${slug}`);
+    }
   });
 
   it('restores /catalog/* and /genres/* legacy indexed landing pages with ItemList JSON-LD and 404s unknown slugs', async () => {
