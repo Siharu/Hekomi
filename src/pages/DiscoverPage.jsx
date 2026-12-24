@@ -27,7 +27,7 @@ function slugifyGenre(name) {
 }
 
 export default function DiscoverPage() {
-  const { seasonYear, genreSlug } = useParams();
+  const { seasonYear, genreSlug, catalogKind } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [meta, setMeta] = useState(null);
@@ -38,30 +38,34 @@ export default function DiscoverPage() {
   const routeSeason = parsedSeasonMatch ? parsedSeasonMatch[1].toUpperCase() : '';
   const routeYear = parsedSeasonMatch ? parsedSeasonMatch[2] : '';
 
+  const normalizedKind = catalogKind ? (catalogKind.toLowerCase() === 'manga' ? 'manga' : 'anime') : '';
   const matchedGenreFromRoute = genreSlug
-    ? (meta?.genres?.anime || []).find((g) => slugifyGenre(g) === genreSlug.toLowerCase()) ||
+    ? (meta?.genres?.[normalizedKind || 'anime'] || meta?.genres?.anime || []).find(
+        (g) => slugifyGenre(g) === genreSlug.toLowerCase(),
+      ) ||
       genreSlug
         .toLowerCase()
         .replace(/-/g, ' ')
         .replace(/\b\w/g, (c) => c.toUpperCase())
     : '';
 
-  const type = params.get('type') || 'anime';
+  const type = params.get('type') || normalizedKind || 'anime';
   const q = params.get('q') || '';
   const genre = params.get('genre') || matchedGenreFromRoute;
   const season = params.get('season') || routeSeason;
   const year = params.get('year') || routeYear;
   const format = params.get('format') || '';
   const status = params.get('status') || '';
-  const sort = params.get('sort') || (genreSlug && !params.get('sort') ? 'score' : 'popular');
+  const sort = params.get('sort') || (genreSlug && !normalizedKind && !params.get('sort') ? 'score' : 'popular');
   const page = Number(params.get('page') || 1);
 
   const isSeasonLanding = Boolean(routeSeason && routeYear && !q && !params.get('genre'));
   const isGenreLanding = Boolean(genreSlug && !q && !params.get('season') && !params.get('year'));
+  const isCatalogLanding = Boolean(normalizedKind && !genreSlug && !q && !params.get('genre') && !season && !year);
+  const isPlainDiscover = !isSeasonLanding && !isGenreLanding && !isCatalogLanding && !q && !genre && !season && !year && type === 'anime';
 
-  const seoLabel = [season || year ? formatSeason(season, year) : '', genre, type === 'manga' ? 'Manga & Manhwa' : 'Anime']
-    .filter(Boolean)
-    .join(' ');
+  const KindLabel = type === 'manga' ? 'Manga' : 'Anime';
+  const seoLabel = [season || year ? formatSeason(season, year) : '', genre, KindLabel].filter(Boolean).join(' ');
   const canonQs = new URLSearchParams();
   if (type !== 'anime') canonQs.set('type', type);
   if (genre) canonQs.set('genre', genre);
@@ -71,28 +75,36 @@ export default function DiscoverPage() {
   const canonicalPath = isSeasonLanding
     ? `/season/${routeSeason.toLowerCase()}-${routeYear}`
     : isGenreLanding
-      ? `/genre/${genreSlug.toLowerCase()}`
-      : `/discover${canonQs.toString() ? `?${canonQs}` : ''}`;
+      ? `/genres/${type}/${genreSlug.toLowerCase()}`
+      : isCatalogLanding
+        ? `/catalog/${type}`
+        : `/discover${canonQs.toString() ? `?${canonQs}` : ''}`;
 
   const pageTitle = q
     ? `Search "${q}" — Anime & Manga | Hekomi`
     : isSeasonLanding
       ? `${formatSeason(routeSeason, routeYear)} Anime Lineup, Schedule & Top Shows | Hekomi`
       : isGenreLanding
-        ? `Best ${matchedGenreFromRoute} Anime to Watch — Top Rated & Popular | Hekomi`
-        : `${seoLabel} Catalog — Discover & Filter | Hekomi`;
+        ? `${matchedGenreFromRoute} ${KindLabel} — Popular Series & Synopsis | Hekomi`
+        : isCatalogLanding
+          ? `${KindLabel} Catalog — Browse Popular ${KindLabel} | Hekomi`
+          : isPlainDiscover
+            ? 'Anime & Manga Discovery — Search & Trending | Hekomi'
+            : `${seoLabel} — Discovery & Trending | Hekomi`;
 
   const pageDescription = isSeasonLanding
     ? `Explore ${formatSeason(routeSeason, routeYear)} anime series on Hekomi — ratings, studios, synopses, airing schedules, and MyAnimeList tracking.`
     : isGenreLanding
-      ? `Browse top-rated and popular ${matchedGenreFromRoute} anime series on Hekomi with scores, synopses, studios, and watchlist tracking.`
-      : `Browse and filter ${seoLabel.toLowerCase()} across past, current, and future seasons on Hekomi.`;
+      ? `Browse popular ${matchedGenreFromRoute.toLowerCase()} ${type} on Hekomi with cover art, genres, scores, and individual series pages.`
+      : isCatalogLanding
+        ? `Browse popular ${type} in the Hekomi catalog with cover art, genres, scores, synopses and individual series pages.`
+        : 'Explore trending anime and manga, search series by title, filter by genre and format, and find your next favourite story with Hekomi.';
 
   usePageSeo({
     title: pageTitle,
     description: pageDescription,
     canonicalPath,
-    robots: q ? 'noindex, follow' : 'index, follow, max-image-preview:large',
+    robots: q ? 'noindex,follow' : 'index,follow,max-image-preview:large',
   });
 
   const [inputValue, setInputValue] = useState(q);

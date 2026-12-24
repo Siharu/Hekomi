@@ -1,0 +1,212 @@
+{
+  "canvas": {
+    "width": 500,
+    "height": 860
+  },
+  "headPivot": {
+    "x": 0.5,
+    "y": 0.352
+  },
+  "outfits": {
+    "hoodie": "/hekomi-chan/live2d/body-hoodie.webp",
+    "school": "/hekomi-chan/live2d/body-school.webp",
+    "date": "/hekomi-chan/live2d/body-date.webp",
+    "cyber": "/hekomi-chan/live2d/body-cyber.webp",
+    "pajama": "/hekomi-chan/live2d/body-pajama.webp"
+  },
+  "specialPoses": {
+    "read": "/hekomi-chan/read.webp",
+    "sleep": "/hekomi-chan/sprites/sleep-pajama.webp"
+  },
+  "layers": {
+    "back_hair": {
+      "src": "/hekomi-chan/live2d/back-hair.webp",
+      "cx": 0.5,
+      "cy": 0.312,
+      "w": 0.72,
+      "h": 0.515,
+      "depthZ": -0.82,
+      "group": "back_hair"
+    },
+    "body": {
+      "src": "/hekomi-chan/live2d/body-hoodie.webp",
+      "cx": 0.5,
+      "cy": 0.646,
+      "w": 0.68,
+      "h": 0.64,
+      "depthZ": -0.1,
+      "group": "body"
+    },
+    "head_base": {
+      "src": "/hekomi-chan/live2d/head-base.webp",
+      "cx": 0.5,
+      "cy": 0.25,
+      "w": 0.445,
+      "h": 0.288,
+      "depthZ": 0.3,
+      "group": "head"
+    },
+    "sclera_l": {
+      "src": "/hekomi-chan/live2d/sclera-l.webp",
+      "cx": 0.422,
+      "cy": 0.264,
+      "w": 0.12,
+      "h": 0.058,
+      "depthZ": 0.58,
+      "group": "eye_l"
+    },
+    "sclera_r": {
+      "src": "/hekomi-chan/live2d/sclera-r.webp",
+      "cx": 0.578,
+      "cy": 0.264,
+      "w": 0.12,
+      "h": 0.058,
+      "depthZ": 0.58,
+      "group": "eye_r"
+    },
+    "iris_l": {
+      "src": "/hekomi-chan/live2d/iris-l.webp",
+      "cx": 0.426,
+      "cy": 0.267,
+      "w": 0.078,
+      "h": 0.055,
+      "depthZ": 0.68,
+      "group": "iris_l"
+    },
+    "iris_r": {
+      "src": "/hekomi-chan/live2d/iris-r.webp",
+      "cx": 0.574,
+      "cy": 0.267,
+      "w": 0.078,
+      "h": 0.055,
+      "depthZ": 0.68,
+      "group": "iris_r"
+    },
+    "lashes_l": {
+      "src": "/hekomi-chan/live2d/lashes-l.webp",
+      "cx": 0.422,
+      "cy": 0.259,
+      "w": 0.136,
+      "h": 0.06,
+      "depthZ": 0.72,
+      "group": "eye_l"
+    },
+    "lashes_r": {
+      "src": "/hekomi-chan/live2d/lashes-r.webp",
+      "cx": 0.578,
+      "cy": 0.259,
+      "w": 0.136,
+      "h": 0.06,
+      "depthZ": 0.72,
+      "group": "eye_r"
+    },
+    "eyelid_happy": {
+      "src": "/hekomi-chan/live2d/eyelid-happy.webp",
+      "cx": 0.422,
+      "cy": 0.266,
+      "w": 0.128,
+      "h": 0.036,
+      "depthZ": 0.72,
+      "group": "lid"
+    },
+    "eyelid_sleep": {
+      "src": "/hekomi-chan/live2d/eyelid-sleep.webp",
+      "cx": 0.422,
+      "cy": 0.268,
+      "w": 0.128,
+      "h": 0.032,
+      "depthZ": 0.72,
+      "group": "lid"
+    },
+    "brow_l": {
+      "src": "/hekomi-chan/live2d/brow-l.webp",
+      "cx": 0.42,
+      "cy": 0.22,
+      "w": 0.098,
+      "h": 0.017,
+      "depthZ": 0.7,
+      "group": "brow_l"
+    },
+    "brow_r": {
+      "src": "/hekomi-chan/live2d/brow-r.webp",
+      "cx": 0.58,
+      "cy": 0.22,
+      "w": 0.098,
+      "h": 0.017,
+      "depthZ": 0.7,
+      "group": "brow_r"
+    },
+    "mouth_smile": {
+      "src": "/hekomi-chan/live2d/mouth-smile.webp",
+      "cx": 0.5,
+      "cy": 0.312,
+      "w": 0.068,
+      "h": 0.015,
+      "depthZ": 0.74,
+      "group": "mouth"
+    },
+    "mouth_open_a": {
+      "src": "/hekomi-chan/live2d/mouth-open-a.webp",
+      "cx": 0.5,
+      "cy": 0.316,
+      "w": 0.072,
+      "h": 0.028,
+      "depthZ": 0.74,
+      "group": "mouth"
+    },
+    "mouth_open_o": {
+      "src": "/hekomi-chan/live2d/mouth-open-o.webp",
+      "cx": 0.5,
+      "cy": 0.315,
+      "w": 0.044,
+      "h": 0.028,
+      "depthZ": 0.74,
+      "group": "mouth"
+    },
+    "mouth_pout": {
+      "src": "/hekomi-chan/live2d/mouth-pout.webp",
+      "cx": 0.5,
+      "cy": 0.313,
+      "w": 0.062,
+      "h": 0.016,
+      "depthZ": 0.74,
+      "group": "mouth"
+    },
+    "side_lock_l": {
+      "src": "/hekomi-chan/live2d/side-lock-l.webp",
+      "cx": 0.342,
+      "cy": 0.338,
+      "w": 0.145,
+      "h": 0.275,
+      "depthZ": 0.86,
+      "group": "lock_l"
+    },
+    "side_lock_r": {
+      "src": "/hekomi-chan/live2d/side-lock-r.webp",
+      "cx": 0.658,
+      "cy": 0.338,
+      "w": 0.145,
+      "h": 0.275,
+      "depthZ": 0.86,
+      "group": "lock_r"
+    },
+    "bangs": {
+      "src": "/hekomi-chan/live2d/bangs.webp",
+      "cx": 0.5,
+      "cy": 0.232,
+      "w": 0.562,
+      "h": 0.325,
+      "depthZ": 0.96,
+      "group": "bangs"
+    },
+    "ahoge": {
+      "src": "/hekomi-chan/live2d/ahoge.webp",
+      "cx": 0.495,
+      "cy": 0.072,
+      "w": 0.132,
+      "h": 0.088,
+      "depthZ": 0.94,
+      "group": "ahoge"
+    }
+  }
+}

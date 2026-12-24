@@ -36,6 +36,8 @@ function AppShell() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/discover" element={<DiscoverPage />} />
+            <Route path="/catalog/:catalogKind" element={<DiscoverPage />} />
+            <Route path="/genres/:catalogKind/:genreSlug" element={<DiscoverPage />} />
             <Route path="/season/:seasonYear" element={<DiscoverPage />} />
             <Route path="/genre/:genreSlug" element={<DiscoverPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
@@ -47,6 +49,7 @@ function AppShell() {
             <Route path="/anime/:idSlug" element={<TitleDetailPage mediaType="anime" />} />
             <Route path="/series/anime/:idSlug" element={<TitleDetailPage mediaType="anime" />} />
             <Route path="/manga/:id" element={<TitleDetailPage mediaType="manga" />} />
+            <Route path="/series/manga/:id" element={<TitleDetailPage mediaType="manga" />} />
             <Route path="/read/:mangaId/:chapterId" element={<ReaderPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

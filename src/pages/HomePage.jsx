@@ -26,10 +26,10 @@ export default function HomePage() {
   const { library, getEntry, upsertLibraryItem, notify, setMoodModalOpen } = useApp();
 
   usePageSeo({
-    title: 'Hekomi: Anime & Manga Tracker, Seasonal Lineup & Airing Calendar',
-    description: 'Hekomi is an independent anime and manga discovery tracker with seasonal lineups (past, current, and future), weekly JST airing calendar, MyAnimeList sync, and official MangaDex reading.',
+    title: 'Hekomi — Discover Anime & Manga, Track Your Watchlist',
+    description: 'Discover anime and manga by genre, explore trending series, track your MyAnimeList watchlist, and keep your manga library in one place.',
     canonicalPath: '/',
-    robots: 'index, follow, max-image-preview:large',
+    robots: 'index,follow,max-image-preview:large',
   });
 
   useEffect(() => {

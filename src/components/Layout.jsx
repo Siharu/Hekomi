@@ -316,13 +316,16 @@ export default function Layout({ children }) {
             </div>
           </div>
           <div className="footer-links">
-            <Link to="/season/fall-2026">Fall 2026</Link>
-            <Link to="/season/winter-2027">Winter 2027</Link>
-            <Link to="/genre/action">Action</Link>
-            <Link to="/genre/fantasy">Fantasy</Link>
-            <Link to="/genre/romance">Romance</Link>
+            <Link to="/catalog/anime">Anime catalog</Link>
+            <Link to="/catalog/manga">Manga catalog</Link>
+            <Link to="/genres/anime/psychological">Psychological anime</Link>
+            <Link to="/genres/anime/fantasy">Fantasy anime</Link>
+            <Link to="/genres/anime/horror">Horror anime</Link>
+            <Link to="/genres/anime/mystery">Mystery anime</Link>
+            <Link to="/genres/anime/romance">Romance anime</Link>
+            <Link to="/genres/anime/sci-fi">Sci-Fi anime</Link>
+            <Link to="/genres/anime/slice-of-life">Slice of Life anime</Link>
             <Link to="/calendar">Calendar</Link>
-            <Link to="/profile">Profile</Link>
             <Link to="/library">Library</Link>
             <a href="https://github.com/Siharu/Hekomi" target="_blank" rel="noreferrer">
               GitHub ↗

@@ -52,8 +52,8 @@ export default function TitleDetailPage({ mediaType }) {
       ? {
           title: `${item.title}${yr ? ` (${yr})` : ''} — ${mediaType === 'manga' ? 'Manga Chapters, Rating & Info' : 'Info, Rating & Synopsis'} | Hekomi`,
           description: (item.synopsis || `${item.title} on Hekomi.`).slice(0, 158),
-          canonicalPath: mediaType === 'manga' ? `/manga/${item.id}` : `/anime/${item.id}-${item.slug || 'series'}`,
-          robots: 'index, follow, max-image-preview:large',
+          canonicalPath: mediaType === 'manga' ? `/manga/${item.id}` : `/series/anime/${item.id}-${item.slug || 'series'}`,
+          robots: 'index,follow,max-image-preview:large',
         }
       : {},
   );

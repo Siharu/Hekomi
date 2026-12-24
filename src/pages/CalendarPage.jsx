@@ -30,10 +30,10 @@ export default function CalendarPage() {
   const { library } = useApp();
 
   usePageSeo({
-    title: 'Weekly Anime Airing Calendar & Broadcast Schedule (JST) | Hekomi',
-    description: 'Monday-first weekly anime broadcast timetable in Japan Standard Time with local time conversion and .ics calendar export.',
+    title: 'Weekly Anime Episode Schedule | Hekomi',
+    description: 'Browse anime episodes grouped by weekday, check Japanese broadcast times, and see which scheduled shows are in your watchlist.',
     canonicalPath: '/calendar',
-    robots: 'index, follow, max-image-preview:large',
+    robots: 'index,follow,max-image-preview:large',
   });
 
   useEffect(() => {

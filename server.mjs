@@ -146,6 +146,9 @@ export function requestHandler(req, res) {
 
     const seo = buildPageSeo(url, store, publicOrigin);
     const html = renderSeoHtml(template, seo);
+    const robotsHeader = String(seo.robots || '').startsWith('noindex')
+      ? { 'X-Robots-Tag': 'noindex, follow' }
+      : {};
     res.writeHead(seo.status, {
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Length': Buffer.byteLength(html),
@@ -154,6 +157,7 @@ export function requestHandler(req, res) {
           ? 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
           : 'no-store',
       ...securityHeaders(),
+      ...robotsHeader,
     });
     res.end(req.method === 'HEAD' ? undefined : html);
     return;

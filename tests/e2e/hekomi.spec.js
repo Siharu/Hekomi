@@ -93,7 +93,7 @@ test('Home seasonal switcher toggles Past, Current, and Future anime seasons', a
   await expect(page.locator('#seasonalHeading')).toContainText(/Upcoming next season/i);
 });
 
-test('Hekomi-chan defaults to fast Live2D, switches to lazy 3D (Textured/Clay/Wireframe), swaps outfits & poses, and displays Sprite Gallery', async ({ page, isMobile }) => {
+test('Hekomi-chan runs true multi-layer Live2D WebGL rig with inspector modes, sliders, hair whip, 5 outfits, and Parts gallery', async ({ page, isMobile }) => {
   await page.goto('/');
   const spriteBtn = page.locator('#hekomiChanSprite');
   await expect(spriteBtn).toBeVisible();
@@ -118,39 +118,46 @@ test('Hekomi-chan defaults to fast Live2D, switches to lazy 3D (Textured/Clay/Wi
   await page.getByRole('button', { name: /open hekomi-chan wardrobe/i }).click();
   await expect(page.getByRole('dialog', { name: /customize hekomi-chan/i })).toBeVisible();
 
-  // Verify hekomi-v2.glb serves cleanly (> 500 KB)
-  const glbCheck = await page.evaluate(async () => {
-    const r = await fetch('/hekomi-chan/hekomi-v2.glb');
-    return { ok: r.ok, size: (await r.arrayBuffer()).byteLength };
+  // Verify Live2D rig.json manifest serves cleanly with >15 separated layers & 5 outfits
+  const rigCheck = await page.evaluate(async () => {
+    const r = await fetch('/hekomi-chan/live2d/rig.json');
+    const json = r.ok ? await r.json() : null;
+    return {
+      ok: r.ok,
+      layerCount: json ? Object.keys(json.layers || {}).length : 0,
+      outfitCount: json ? Object.keys(json.outfits || {}).length : 0,
+    };
   });
-  expect(glbCheck.ok).toBe(true);
-  expect(glbCheck.size).toBeGreaterThan(500000);
+  expect(rigCheck.ok).toBe(true);
+  expect(rigCheck.layerCount).toBeGreaterThan(15);
+  expect(rigCheck.outfitCount).toBe(5);
 
-  // Switch to 3D Textured, Clay, Wireframe, then back to Textured
-  await page.locator('[data-hekomi-mode="textured"]').click();
-  await expect.poll(() => page.evaluate(() => window.hekomiChan.engine)).toBe('3d');
-  await expect.poll(() => page.evaluate(() => window.hekomiChan.shaderMode)).toBe('textured');
-  await expect(page.locator('.hekomi-studio canvas[data-hekomi-3d="true"]')).toBeVisible({ timeout: 10000 });
-
-  await page.locator('[data-hekomi-mode="clay"]').click();
-  await expect.poll(() => page.evaluate(() => window.hekomiChan.shaderMode)).toBe('clay');
-
+  // Switch Live2D inspector modes: Wireframe, Layer Depth, then back to Normal
   await page.locator('[data-hekomi-mode="wireframe"]').click();
-  await expect.poll(() => page.evaluate(() => window.hekomiChan.shaderMode)).toBe('wireframe');
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.rigMode)).toBe('wireframe');
 
-  await page.locator('[data-hekomi-mode="textured"]').click();
-  await expect.poll(() => page.evaluate(() => window.hekomiChan.shaderMode)).toBe('textured');
+  await page.locator('[data-hekomi-mode="layers"]').click();
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.rigMode)).toBe('layers');
 
-  // Switch outfits (Pajama + School)
+  await page.locator('[data-hekomi-mode="normal"]').click();
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.rigMode)).toBe('normal');
+
+  // Test interactive Head X slider + Physics Whip button
+  await page.locator('[data-hekomi-param="headX"]').fill('0.85');
+  await page.locator('[data-hekomi-whip="true"]').click();
+
+  // Switch outfits (Pajama + School + Cyber)
   await page.locator('[data-hekomi-outfit="pajama"]').click();
   await expect.poll(() => page.evaluate(() => window.hekomiChan.outfit)).toBe('pajama');
   await page.locator('[data-hekomi-outfit="school"]').click();
   await expect.poll(() => page.evaluate(() => window.hekomiChan.outfit)).toBe('school');
+  await page.locator('[data-hekomi-outfit="cyber"]').click();
+  await expect.poll(() => page.evaluate(() => window.hekomiChan.outfit)).toBe('cyber');
 
-  // Open Sprites & Renders gallery tab and verify images render
+  // Open Sprites & Parts gallery tab and verify images render (3 Live2D + 4 Anatomy + 6 Outfits = 13)
   await page.locator('[data-studio-tab="gallery"]').click();
   await expect(page.locator('.hekomi-gallery-card img').first()).toBeVisible();
-  await expect(page.locator('.hekomi-gallery-card')).toHaveCount(14);
+  await expect(page.locator('.hekomi-gallery-card')).toHaveCount(13);
   await page.locator('[data-studio-tab="rig"]').click();
 
   // Escape closes Studio
@@ -172,6 +179,16 @@ test('Hekomi-chan defaults to fast Live2D, switches to lazy 3D (Textured/Clay/Wi
   await openMobileMenuIfNeeded();
   await page.getByRole('button', { name: /recommend/i }).click();
   await expect(page.locator('.hekomi-rec-link')).toBeVisible({ timeout: 5000 });
+});
+
+test('Restored legacy SEO routes /catalog/anime and /genres/anime/fantasy render live catalog cleanly', async ({ page }) => {
+  await page.goto('/catalog/anime');
+  await expect(page.locator('.media-card').first()).toBeVisible({ timeout: 6000 });
+  await expect(page).toHaveTitle(/Anime Catalog/i);
+
+  await page.goto('/genres/anime/fantasy');
+  await expect(page.locator('.media-card').first()).toBeVisible({ timeout: 6000 });
+  await expect(page).toHaveTitle(/Fantasy Anime/i);
 });
 
 test('Offline-First PWA registers Service Worker, caches Offline Pack, and keeps working offline', async ({ page, context }) => {

@@ -1,6 +1,6 @@
 /**
- * Hekomi-chan Multi-View VTuber Sprite, Expression & Blender 3D Showcase Manifest
- * All assets are optimized WebP/GLB served directly from Vercel Edge CDN (/hekomi-chan/*).
+ * Hekomi-chan Multi-Layer Live2D PNG VTuber Rig & Sprite Gallery Manifest
+ * All assets are optimized transparent WebP served from Vercel Edge CDN (/hekomi-chan/*).
  */
 
 export const VTUBER_OUTFITS = [
@@ -9,7 +9,7 @@ export const VTUBER_OUTFITS = [
     name: 'Classic Hoodie',
     detail: 'Oversized mint hoodie · pleated skirt',
     src: '/hekomi-chan/idle.webp',
-    thumb: '/hekomi-chan/sprites/hoodie-front.webp',
+    thumb: '/hekomi-chan/live2d/body-hoodie.webp',
     line: 'Comfy mint hoodie back on! Best outfit for late-night anime~',
   },
   {
@@ -17,7 +17,7 @@ export const VTUBER_OUTFITS = [
     name: 'After-School Sailor',
     detail: 'Navy sailor uniform · crimson bow',
     src: '/hekomi-chan/school.webp',
-    thumb: '/hekomi-chan/sprites/school-front.webp',
+    thumb: '/hekomi-chan/live2d/body-school.webp',
     line: 'Class is out! Ready to see what’s airing tonight?',
   },
   {
@@ -25,7 +25,7 @@ export const VTUBER_OUTFITS = [
     name: 'Sakura Date',
     detail: 'Pastel rose ribbon dress · knit cardigan',
     src: '/hekomi-chan/date.webp',
-    thumb: '/hekomi-chan/sprites/date-front.webp',
+    thumb: '/hekomi-chan/live2d/body-date.webp',
     line: 'W-wait, does this dress look okay? Ehehe, thank you~',
   },
   {
@@ -33,24 +33,16 @@ export const VTUBER_OUTFITS = [
     name: 'Midnight Cyber',
     detail: 'Matte-black tech jacket · headphones',
     src: '/hekomi-chan/cyber.webp',
-    thumb: '/hekomi-chan/sprites/cyber-front.webp',
+    thumb: '/hekomi-chan/live2d/body-cyber.webp',
     line: 'Lo-fi anime OST queued up. Let’s explore the catalog!',
   },
   {
     id: 'pajama',
     name: 'Cozy Star Pajamas',
-    detail: 'Lavender star-print PJs · sleep mask',
+    detail: 'Lavender star-print PJs · bunny slippers',
     src: '/hekomi-chan/sprites/pajama-front.webp',
-    thumb: '/hekomi-chan/sprites/pajama-front.webp',
+    thumb: '/hekomi-chan/live2d/body-pajama.webp',
     line: 'Yaaawn~ Ready for a cozy anime marathon and a nap!',
-  },
-  {
-    id: 'base',
-    name: 'Anatomy Base',
-    detail: 'Full 3D body reference · all angles',
-    src: '/hekomi-chan/sprites/base-front.webp',
-    thumb: '/hekomi-chan/sprites/base-front.webp',
-    line: 'Clean orthographic model base — front, side, and back!',
   },
 ];
 
@@ -63,23 +55,42 @@ export const VTUBER_EXPRESSIONS = {
   sleep: '/hekomi-chan/sprites/sleep-pajama.webp',
 };
 
-export const FACE_DECAL_TEXTURES = {
-  idle: '/hekomi-chan/sprites/face-decal-idle.webp',
-  happy: '/hekomi-chan/sprites/face-decal-happy.webp',
-  pout: '/hekomi-chan/sprites/face-decal-pout.webp',
-  wink: '/hekomi-chan/sprites/face-decal-wink.webp',
-  read: '/hekomi-chan/sprites/face-decal-read.webp',
-  sleep: '/hekomi-chan/sprites/face-decal-sleep.webp',
-};
+export const LIVE2D_ASSET_URLS = [
+  '/hekomi-chan/live2d/rig.json',
+  '/hekomi-chan/live2d/back-hair.webp',
+  '/hekomi-chan/live2d/head-base.webp',
+  '/hekomi-chan/live2d/bangs.webp',
+  '/hekomi-chan/live2d/side-lock-l.webp',
+  '/hekomi-chan/live2d/side-lock-r.webp',
+  '/hekomi-chan/live2d/ahoge.webp',
+  '/hekomi-chan/live2d/sclera-l.webp',
+  '/hekomi-chan/live2d/sclera-r.webp',
+  '/hekomi-chan/live2d/iris-l.webp',
+  '/hekomi-chan/live2d/iris-r.webp',
+  '/hekomi-chan/live2d/lashes-l.webp',
+  '/hekomi-chan/live2d/lashes-r.webp',
+  '/hekomi-chan/live2d/eyelid-happy.webp',
+  '/hekomi-chan/live2d/eyelid-sleep.webp',
+  '/hekomi-chan/live2d/brow-l.webp',
+  '/hekomi-chan/live2d/brow-r.webp',
+  '/hekomi-chan/live2d/mouth-smile.webp',
+  '/hekomi-chan/live2d/mouth-open-a.webp',
+  '/hekomi-chan/live2d/mouth-open-o.webp',
+  '/hekomi-chan/live2d/mouth-pout.webp',
+  '/hekomi-chan/live2d/body-hoodie.webp',
+  '/hekomi-chan/live2d/body-school.webp',
+  '/hekomi-chan/live2d/body-date.webp',
+  '/hekomi-chan/live2d/body-cyber.webp',
+  '/hekomi-chan/live2d/body-pajama.webp',
+];
 
 export const SPRITE_GALLERY = [
   {
-    category: 'Blender 3D Renders',
+    category: 'Live2D Cubism Rig Parts',
     items: [
-      { id: 'clay', title: 'Clay Model Turnaround', desc: 'Front, 3/4, Side & Back quad sculpt', src: '/hekomi-chan/renders/clay-turnaround.webp' },
-      { id: 'wire', title: 'Wireframe Topology', desc: 'Clean anatomical edge loops', src: '/hekomi-chan/renders/wireframe-turnaround.webp' },
-      { id: 'tex', title: 'Wrapped Textured 3D', desc: 'Multi-view sprites baked onto UV mesh', src: '/hekomi-chan/renders/textured-turnaround.webp' },
-      { id: 'outfits3d', title: 'Outfits & Sleep Pose 3D', desc: 'School, Date, Cyber & Pajamas w/ pillow', src: '/hekomi-chan/renders/outfits-and-sleep.webp' },
+      { id: 'l2d-head', title: 'Head & Hair Layer Sheet', desc: 'Amodal back hair, blank face, bangs, side locks & ahoge', src: '/hekomi-chan/sheets/live2d-head-parts.webp' },
+      { id: 'l2d-face', title: 'Eyes, Irises & Mouth Sheet', desc: 'Isolated scleras, jewelled irises, lids, brows & visemes', src: '/hekomi-chan/sheets/live2d-face-parts.webp' },
+      { id: 'l2d-bodies', title: '5 Headless Live2D Outfits', desc: 'Identical-scale neck-pivoted outfits for seamless swaps', src: '/hekomi-chan/sheets/live2d-body-outfits.webp' },
     ],
   },
   {

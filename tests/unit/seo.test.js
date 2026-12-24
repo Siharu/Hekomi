@@ -25,39 +25,54 @@ afterAll(async () => {
   ]);
 });
 
-describe('Server-side SEO, structured data, sitemap, and robots', () => {
-  it('injects WebSite + SearchAction JSON-LD, PNG OG image, and application-name on homepage', async () => {
+describe('Restored a819034 Server-side SEO, structured data, sitemap, and robots', () => {
+  it('serves exact a819034 homepage title, description, /assets/hekomi-social.svg, WebApplication JSON-LD, and no keyword stuffing', async () => {
     const r = await fetch(`${baseUrl}/`);
     expect(r.status).toBe(200);
     const html = await r.text();
-    expect(html).toContain('<title>Hekomi: Anime &amp; Manga Tracker');
-    expect(html).toContain('name="application-name" content="Hekomi"');
-    expect(html).toContain('/hekomi-og.png');
+    expect(html).toContain('<title>Hekomi — Discover Anime &amp; Manga, Track Your Watchlist</title>');
+    expect(html).toContain('Discover anime and manga by genre, explore trending series, track your MyAnimeList watchlist, and keep your manga library in one place.');
+    expect(html).toContain('/assets/hekomi-social.svg');
     expect(html).toContain('rel="canonical"');
     expect(html).toContain('"@type":"WebSite"');
-    expect(html).toContain('"@type":"SearchAction"');
     expect(html).toContain('"@type":"Organization"');
-    expect(html).toContain('ssr-shell');
+    expect(html).toContain('"@type":"WebApplication"');
+    expect(html).not.toContain('name="keywords"');
+    expect(html).toContain('/catalog/anime');
+    expect(html).toContain('/catalog/manga');
+    expect(html).toContain('/genres/anime/fantasy');
   });
 
-  it('serves clean /season/:seasonYear and /genre/:slug SEO landing pages with ItemList JSON-LD', async () => {
-    const seasonRes = await fetch(`${baseUrl}/season/winter-2027`);
-    expect(seasonRes.status).toBe(200);
-    const seasonHtml = await seasonRes.text();
-    expect(seasonHtml).toContain('Winter 2027 Anime Lineup');
-    expect(seasonHtml).toContain('"@type":"ItemList"');
-    expect(seasonHtml).toContain('/season/winter-2027');
+  it('restores /catalog/* and /genres/* legacy indexed landing pages with ItemList JSON-LD and 404s unknown slugs', async () => {
+    const catAnime = await fetch(`${baseUrl}/catalog/anime`);
+    expect(catAnime.status).toBe(200);
+    const catHtml = await catAnime.text();
+    expect(catHtml).toContain('Anime Catalog');
+    expect(catHtml).toContain('"@type":"ItemList"');
+    expect(catHtml).toContain('/series/anime/');
 
-    const genreRes = await fetch(`${baseUrl}/genre/fantasy`);
+    const catManga = await fetch(`${baseUrl}/catalog/manga`);
+    expect(catManga.status).toBe(200);
+    expect(await catManga.text()).toContain('Manga Catalog');
+
+    const genreRes = await fetch(`${baseUrl}/genres/anime/fantasy`);
     expect(genreRes.status).toBe(200);
     const genreHtml = await genreRes.text();
-    expect(genreHtml).toContain('Best Fantasy Anime');
-    expect(genreHtml).toContain('"@type":"ItemList"');
-    expect(genreHtml).toContain('/genre/fantasy');
+    expect(genreHtml).toContain('Fantasy Anime');
+    expect(genreHtml).toContain('"@type":"CollectionPage"');
+    expect(genreHtml).toContain('/genres/anime/fantasy');
+
+    const psychManga = await fetch(`${baseUrl}/genres/manga/psychological`);
+    expect(psychManga.status).toBe(200);
+    expect(await psychManga.text()).toContain('Psychological Manga');
+
+    const badGenre = await fetch(`${baseUrl}/genres/anime/nonexistent-genre-xyz`);
+    expect(badGenre.status).toBe(404);
+    expect(await badGenre.text()).toContain('noindex,follow');
   });
 
-  it('injects TVSeries JSON-LD, cover og:image, and canonical URL for anime detail pages', async () => {
-    const r = await fetch(`${baseUrl}/anime/154587-frieren-beyond-journey-s-end`);
+  it('serves both /series/anime/* and /anime/* with TVSeries JSON-LD and canonical /series/anime/*', async () => {
+    const r = await fetch(`${baseUrl}/series/anime/154587-frieren-beyond-journey-s-end`);
     expect(r.status).toBe(200);
     const html = await r.text();
     expect(html).toMatch(/<title>Frieren/i);
@@ -65,50 +80,68 @@ describe('Server-side SEO, structured data, sitemap, and robots', () => {
     expect(html).toContain('"@type":"BreadcrumbList"');
     expect(html).toContain('"@type":"AggregateRating"');
     expect(html).toContain('property="og:image" content="https://s4.anilist.co/');
-    expect(html).toContain('rel="canonical" href="http://127.0.0.1:');
+    expect(html).toContain('/series/anime/154587-');
+
+    const aliasRes = await fetch(`${baseUrl}/anime/154587-frieren-beyond-journey-s-end`);
+    expect(aliasRes.status).toBe(200);
+    expect(await aliasRes.text()).toContain('/series/anime/154587-');
   });
 
-  it('returns real HTTP 404 with noindex for unknown anime IDs (prevents soft-404s)', async () => {
-    const r = await fetch(`${baseUrl}/anime/999999999-missing`);
+  it('returns real HTTP 404 with noindex header for unknown anime IDs', async () => {
+    const r = await fetch(`${baseUrl}/series/anime/999999999-missing`);
     expect(r.status).toBe(404);
-    const html = await r.text();
-    expect(html).toContain('content="noindex, follow"');
+    expect(r.headers.get('x-robots-tag')).toBe('noindex, follow');
+    expect(await r.text()).toContain('content="noindex,follow"');
   });
 
-  it('adapts Discover metadata for seasonal pages and noindexes search queries', async () => {
-    const seasonRes = await fetch(`${vBase}/api/index?__path=/discover&season=WINTER&year=2027`);
-    expect(seasonRes.status).toBe(200);
-    const seasonHtml = await seasonRes.text();
-    expect(seasonHtml).toContain('Winter 2027 Anime Catalog');
-    expect(seasonHtml).toContain('index, follow');
+  it('restores a819034 metadata for /discover, /calendar, /manga, /anime, /profile', async () => {
+    const discRes = await fetch(`${vBase}/api/index?__path=/discover`);
+    expect(discRes.status).toBe(200);
+    expect(await discRes.text()).toContain('Anime &amp; Manga Discovery — Search &amp; Trending | Hekomi');
 
     const queryRes = await fetch(`${baseUrl}/discover?q=naruto`);
     expect(queryRes.status).toBe(200);
-    expect(await queryRes.text()).toContain('content="noindex, follow"');
+    expect(await queryRes.text()).toContain('content="noindex,follow"');
+
+    const calRes = await fetch(`${baseUrl}/calendar`);
+    expect(calRes.status).toBe(200);
+    expect(await calRes.text()).toContain('Weekly Anime Episode Schedule | Hekomi');
+
+    const mangaRes = await fetch(`${baseUrl}/manga`);
+    expect(mangaRes.status).toBe(200);
+    const mangaHtml = await mangaRes.text();
+    expect(mangaHtml).toContain('Manga Discovery &amp; Personal Library | Hekomi');
+    expect(mangaHtml).toContain('index,follow,max-image-preview:large');
+
+    const libRes = await fetch(`${baseUrl}/library`);
+    expect(libRes.status).toBe(200);
+    expect(libRes.headers.get('x-robots-tag')).toBe('noindex, follow');
+    expect(await libRes.text()).toContain('content="noindex,follow"');
   });
 
-  it('sets noindex on personal library and reader pages', async () => {
-    const r = await fetch(`${baseUrl}/library`);
-    expect(r.status).toBe(200);
-    expect(await r.text()).toContain('content="noindex, follow"');
-  });
-
-  it('generates a comprehensive sitemap.xml with >700 URLs, clean /season & /genre URLs, and clean robots.txt', async () => {
+  it('serves clean focused a819034 sitemap.xml and robots.txt', async () => {
     const smRes = await fetch(`${baseUrl}/sitemap.xml`);
     expect(smRes.status).toBe(200);
     const xml = await smRes.text();
     const urlCount = (xml.match(/<url>/g) || []).length;
-    expect(urlCount).toBeGreaterThan(700);
-    expect(xml).toContain('<lastmod>');
+    expect(urlCount).toBeGreaterThanOrEqual(80);
+    expect(urlCount).toBeLessThan(180);
     expect(xml).toContain('/calendar</loc>');
-    expect(xml).toContain('/season/winter-2027</loc>');
-    expect(xml).toContain('/genre/fantasy</loc>');
-    expect(xml).toContain('/anime/154587-');
+    expect(xml).toContain('/manga</loc>');
+    expect(xml).toContain('/catalog/anime</loc>');
+    expect(xml).toContain('/catalog/manga</loc>');
+    expect(xml).toContain('/genres/anime/fantasy</loc>');
+    expect(xml).toContain('/genres/manga/fantasy</loc>');
+    expect(xml).toContain('/series/anime/');
 
     const robRes = await fetch(`${baseUrl}/robots.txt`);
     const rob = await robRes.text();
-    expect(rob).toContain('Disallow: /api/');
-    expect(rob).toContain('Disallow: /read/');
-    expect(rob).toContain('Sitemap:');
+    expect(rob).toBe(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: http://127.0.0.1:${server.address().port}/sitemap.xml\n`);
+  });
+
+  it('serves restored /assets/hekomi-social.svg with image/svg+xml', async () => {
+    const svgRes = await fetch(`${baseUrl}/assets/hekomi-social.svg`);
+    expect(svgRes.status).toBe(200);
+    expect(svgRes.headers.get('content-type')).toContain('image/svg+xml');
   });
 });

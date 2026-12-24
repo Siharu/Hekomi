@@ -85,10 +85,10 @@ export default function ProfilePage() {
   } = useApp();
 
   usePageSeo({
-    title: `${profile.displayName || 'My Profile'} — Anime Passport & 3×3 Maker | Hekomi`,
-    description: 'Customize your Hekomi anime profile, build a 3×3 favorites grid, import AniList or MAL, and compare watchlist compatibility with friends.',
+    title: 'Your Hekomi Profile & Settings',
+    description: 'Manage your Hekomi profile, connected accounts, recommendations and personal discovery preferences.',
     canonicalPath: '/profile',
-    robots: 'noindex, follow',
+    robots: 'noindex,follow',
   });
 
   const [editing, setEditing] = useState(false);

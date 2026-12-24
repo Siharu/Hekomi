@@ -53,11 +53,16 @@ export default function LibraryPage({ initialTab = 'anime' }) {
   const { library, upsertLibraryItem, removeLibraryItem, notify } = useApp();
   const [tab, setTab] = useState(initialTab);
 
+  const isMangaRoute = initialTab === 'manga';
   usePageSeo({
-    title: 'My Anime & Manga Library | Hekomi',
-    description: 'Track your personal anime and manga shelf, Weebology stats, and MyAnimeList OAuth sync on Hekomi.',
-    canonicalPath: '/library',
-    robots: 'noindex, follow',
+    title: isMangaRoute
+      ? 'Manga Discovery & Personal Library | Hekomi'
+      : 'Anime Tracker & MyAnimeList Client | Hekomi',
+    description: isMangaRoute
+      ? 'Discover manga, search series, organize your reading library, and manage manga sources in Hekomi’s personal reading workspace.'
+      : 'Manage your anime watchlist with a MyAnimeList-connected tracker. Organize watching, completed, on-hold, dropped and plan-to-watch titles.',
+    canonicalPath: isMangaRoute ? '/manga' : '/library',
+    robots: isMangaRoute ? 'index,follow,max-image-preview:large' : 'noindex,follow',
   });
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortBy, setSortBy] = useState('updated');

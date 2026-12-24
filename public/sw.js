@@ -6,9 +6,9 @@
  * - Cache-first for hashed /assets/*, /hekomi-chan/* sprites, and cover images
  */
 
-const SHELL_CACHE = 'hekomi-shell-v3';
-const API_CACHE = 'hekomi-api-v3';
-const MEDIA_CACHE = 'hekomi-media-v3';
+const SHELL_CACHE = 'hekomi-shell-v5';
+const API_CACHE = 'hekomi-api-v5';
+const MEDIA_CACHE = 'hekomi-media-v5';
 const VALID_CACHES = new Set([SHELL_CACHE, API_CACHE, MEDIA_CACHE]);
 
 const PRECACHE_URLS = [
@@ -16,6 +16,7 @@ const PRECACHE_URLS = [
   '/manifest.webmanifest',
   '/icon.svg',
   '/hekomi-dual-mark.svg',
+  '/hekomi-chan/live2d/rig.json',
   '/hekomi-chan/idle.webp',
 ];
 
@@ -28,14 +29,34 @@ const OFFLINE_PACK_URLS = [
   '/api/catalog?type=anime&sort=score&page=1&limit=24',
   '/api/catalog?type=manga&sort=popular&page=1&limit=24',
   '/api/mood-pick?mood=cozy&commitment=any&minScore=75&finishedOnly=0&exclude=',
-  '/hekomi-chan/idle.webp',
-  '/hekomi-chan/happy.webp',
-  '/hekomi-chan/pout.webp',
+  '/hekomi-chan/live2d/rig.json',
+  '/hekomi-chan/live2d/back-hair.webp',
+  '/hekomi-chan/live2d/head-base.webp',
+  '/hekomi-chan/live2d/bangs.webp',
+  '/hekomi-chan/live2d/side-lock-l.webp',
+  '/hekomi-chan/live2d/side-lock-r.webp',
+  '/hekomi-chan/live2d/ahoge.webp',
+  '/hekomi-chan/live2d/sclera-l.webp',
+  '/hekomi-chan/live2d/sclera-r.webp',
+  '/hekomi-chan/live2d/iris-l.webp',
+  '/hekomi-chan/live2d/iris-r.webp',
+  '/hekomi-chan/live2d/lashes-l.webp',
+  '/hekomi-chan/live2d/lashes-r.webp',
+  '/hekomi-chan/live2d/eyelid-happy.webp',
+  '/hekomi-chan/live2d/eyelid-sleep.webp',
+  '/hekomi-chan/live2d/brow-l.webp',
+  '/hekomi-chan/live2d/brow-r.webp',
+  '/hekomi-chan/live2d/mouth-smile.webp',
+  '/hekomi-chan/live2d/mouth-open-a.webp',
+  '/hekomi-chan/live2d/mouth-open-o.webp',
+  '/hekomi-chan/live2d/mouth-pout.webp',
+  '/hekomi-chan/live2d/body-hoodie.webp',
+  '/hekomi-chan/live2d/body-school.webp',
+  '/hekomi-chan/live2d/body-date.webp',
+  '/hekomi-chan/live2d/body-cyber.webp',
+  '/hekomi-chan/live2d/body-pajama.webp',
   '/hekomi-chan/read.webp',
-  '/hekomi-chan/sleep.webp',
-  '/hekomi-chan/school.webp',
-  '/hekomi-chan/date.webp',
-  '/hekomi-chan/cyber.webp',
+  '/hekomi-chan/sprites/sleep-pajama.webp',
 ];
 
 self.addEventListener('install', (event) => {

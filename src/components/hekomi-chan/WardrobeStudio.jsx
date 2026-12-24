@@ -1,9 +1,7 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Box, Image as ImageIcon, RotateCw, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Image as ImageIcon, Layers, RotateCcw, Wind, X } from 'lucide-react';
 import { SPRITE_GALLERY, VTUBER_OUTFITS } from './sprites.js';
 import Live2DStage from './Live2DStage.jsx';
-
-const Hekomi3DStage = lazy(() => import('./Hekomi3DStage.jsx'));
 
 const PREVIEW_MOODS = [
   { id: 'idle', label: 'Idle' },
@@ -14,37 +12,28 @@ const PREVIEW_MOODS = [
   { id: 'sleep', label: 'Sleep' },
 ];
 
-const SHADER_MODES = [
-  { id: 'textured', label: 'Textured 3D', engine: '3d' },
-  { id: 'clay', label: 'Clay', engine: '3d' },
-  { id: 'wireframe', label: 'Wireframe', engine: '3d' },
-  { id: 'live2d', label: 'Live2D 2.5D', engine: 'live2d' },
-];
-
-const CAMERA_ANGLES = [
-  { id: 'front', label: 'Front' },
-  { id: 'threeq', label: '3/4' },
-  { id: 'side', label: 'Side' },
-  { id: 'back', label: 'Back' },
+const RIG_MODES = [
+  { id: 'normal', label: 'Live2D Rig' },
+  { id: 'wireframe', label: 'Mesh Wireframe' },
+  { id: 'layers', label: 'Layer Depth' },
 ];
 
 export default function WardrobeStudio({
   outfit,
   size,
   roam,
-  engine,
-  shaderMode,
+  rigMode,
   onSelectOutfit,
   onChangeSize,
   onToggleRoam,
-  onChangeEngine,
-  onChangeShaderMode,
+  onChangeRigMode,
   onClose,
 }) {
   const [tab, setTab] = useState('rig'); // 'rig' | 'gallery'
   const [previewMood, setPreviewMood] = useState('idle');
-  const [cameraView, setCameraView] = useState('threeq');
-  const [autoSpin, setAutoSpin] = useState(false);
+  const [manualActive, setManualActive] = useState(false);
+  const [manual, setManual] = useState({ headX: 0, headY: 0, blink: 0, mouthOpen: 0 });
+  const [impulseNonce, setImpulseNonce] = useState(0);
   const [lightbox, setLightbox] = useState(null);
 
   useEffect(() => {
@@ -58,7 +47,15 @@ export default function WardrobeStudio({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose, lightbox]);
 
-  const activeModeId = engine === '3d' ? shaderMode : 'live2d';
+  const setParam = (key, val) => {
+    setManualActive(true);
+    setManual((prev) => ({ ...prev, [key]: val }));
+  };
+
+  const resetParams = () => {
+    setManualActive(false);
+    setManual({ headX: 0, headY: 0, blink: 0, mouthOpen: 0 });
+  };
 
   return (
     <div
@@ -75,7 +72,7 @@ export default function WardrobeStudio({
       >
         <header className="hekomi-studio-head">
           <div>
-            <span className="eyebrow">Hekomi-chan · Sculpted 3D &amp; Multi-View Sprite Studio</span>
+            <span className="eyebrow">Hekomi-chan · Multi-Layer Live2D VTuber Studio</span>
             <h2 id="hekomiStudioTitle">Customize Hekomi-chan</h2>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -88,8 +85,8 @@ export default function WardrobeStudio({
                 className={tab === 'rig' ? 'active' : ''}
                 onClick={() => setTab('rig')}
               >
-                <Box size={13} style={{ verticalAlign: '-2px', marginRight: 5 }} />
-                3D &amp; Live2D
+                <Layers size={13} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+                Live2D Rig
               </button>
               <button
                 type="button"
@@ -100,7 +97,7 @@ export default function WardrobeStudio({
                 onClick={() => setTab('gallery')}
               >
                 <ImageIcon size={13} style={{ verticalAlign: '-2px', marginRight: 5 }} />
-                Sprites &amp; Renders
+                Sprites &amp; Parts
               </button>
             </div>
             <button type="button" className="btn btn-icon btn-sm" aria-label="Close studio" onClick={onClose}>
@@ -112,22 +109,15 @@ export default function WardrobeStudio({
         {tab === 'rig' ? (
           <div className="hekomi-studio-body">
             <div className="hekomi-studio-stage">
-              <div className="hekomi-mode-pills" role="group" aria-label="Render mode">
-                {SHADER_MODES.map((m) => (
+              <div className="hekomi-mode-pills hekomi-mode-pills-3" role="group" aria-label="Live2D inspector mode">
+                {RIG_MODES.map((m) => (
                   <button
                     key={m.id}
                     type="button"
                     data-hekomi-mode={m.id}
-                    aria-pressed={activeModeId === m.id}
-                    className={`hekomi-mini-btn${activeModeId === m.id ? ' active' : ''}`}
-                    onClick={() => {
-                      if (m.engine === 'live2d') {
-                        onChangeEngine('live2d');
-                      } else {
-                        onChangeEngine('3d');
-                        onChangeShaderMode(m.id);
-                      }
-                    }}
+                    aria-pressed={rigMode === m.id}
+                    className={`hekomi-mini-btn${rigMode === m.id ? ' active' : ''}`}
+                    onClick={() => onChangeRigMode(m.id)}
                   >
                     {m.label}
                   </button>
@@ -136,51 +126,18 @@ export default function WardrobeStudio({
 
               <div
                 className="hekomi-stage-preview"
-                title={engine === '3d' ? 'Drag to rotate 360° around sculpted 3D Hekomi-chan' : 'Move cursor over Hekomi-chan to test Live2D eye & hair tracking'}
+                title="Move cursor over Hekomi-chan to test Live2D eye tracking, 2.5D head parallax & flowing hair physics"
               >
-                {engine === '3d' ? (
-                  <Suspense fallback={<div className="hekomi-3d-loading">Loading 3D engine…</div>}>
-                    <Hekomi3DStage
-                      outfit={outfit}
-                      mood={previewMood}
-                      shaderMode={shaderMode}
-                      cameraView={cameraView}
-                      autoSpin={autoSpin}
-                      interactivePreview
-                      onFallback={() => onChangeEngine('live2d')}
-                    />
-                  </Suspense>
-                ) : (
-                  <Live2DStage outfit={outfit} mood={previewMood} interactivePreview />
-                )}
+                <Live2DStage
+                  outfit={outfit}
+                  mood={previewMood}
+                  rigMode={rigMode}
+                  speaking={manualActive && manual.mouthOpen > 0.25}
+                  paramsOverride={manualActive ? manual : null}
+                  impulseNonce={impulseNonce}
+                  interactivePreview={!manualActive}
+                />
               </div>
-
-              {engine === '3d' && (
-                <div className="hekomi-angle-row" role="group" aria-label="Camera angle">
-                  {CAMERA_ANGLES.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      data-hekomi-angle={a.id}
-                      className={`hekomi-mini-btn${cameraView === a.id && !autoSpin ? ' active' : ''}`}
-                      onClick={() => {
-                        setAutoSpin(false);
-                        setCameraView(a.id);
-                      }}
-                    >
-                      {a.label}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className={`hekomi-mini-btn${autoSpin ? ' active' : ''}`}
-                    aria-label="Toggle auto spin"
-                    onClick={() => setAutoSpin((s) => !s)}
-                  >
-                    <RotateCw size={11} style={{ verticalAlign: '-1px' }} /> Spin
-                  </button>
-                </div>
-              )}
 
               <div className="hekomi-pose-row" role="group" aria-label="Preview expression">
                 {PREVIEW_MOODS.map((m) => (
@@ -195,11 +152,91 @@ export default function WardrobeStudio({
                   </button>
                 ))}
               </div>
+
+              <div className="hekomi-param-panel" aria-label="Live2D parameter sliders">
+                <div className="hekomi-param-head">
+                  <span>{manualActive ? 'Manual Parameters' : 'Auto Tracking + Blink'}</span>
+                  <div style={{ display: 'flex', gap: 5 }}>
+                    <button
+                      type="button"
+                      data-hekomi-whip="true"
+                      className="hekomi-mini-btn"
+                      onClick={() => setImpulseNonce((n) => n + 1)}
+                      title="Send a travelling-wave spring impulse through her hair"
+                    >
+                      <Wind size={11} style={{ verticalAlign: '-1px', marginRight: 3 }} />
+                      Whip Hair
+                    </button>
+                    <button
+                      type="button"
+                      className="hekomi-mini-btn"
+                      onClick={resetParams}
+                      title="Return to automatic cursor tracking and blinking"
+                    >
+                      <RotateCcw size={11} style={{ verticalAlign: '-1px', marginRight: 3 }} />
+                      Auto
+                    </button>
+                  </div>
+                </div>
+
+                <label className="hekomi-slider-row">
+                  <span>Head X</span>
+                  <input
+                    type="range"
+                    min="-1"
+                    max="1"
+                    step="0.05"
+                    data-hekomi-param="headX"
+                    aria-label="Head X turn"
+                    value={manual.headX}
+                    onChange={(e) => setParam('headX', Number(e.target.value))}
+                  />
+                </label>
+                <label className="hekomi-slider-row">
+                  <span>Head Y</span>
+                  <input
+                    type="range"
+                    min="-1"
+                    max="1"
+                    step="0.05"
+                    data-hekomi-param="headY"
+                    aria-label="Head Y tilt"
+                    value={manual.headY}
+                    onChange={(e) => setParam('headY', Number(e.target.value))}
+                  />
+                </label>
+                <label className="hekomi-slider-row">
+                  <span>Blink</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    data-hekomi-param="blink"
+                    aria-label="Eyelid blink"
+                    value={manual.blink}
+                    onChange={(e) => setParam('blink', Number(e.target.value))}
+                  />
+                </label>
+                <label className="hekomi-slider-row">
+                  <span>Mouth</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    data-hekomi-param="mouthOpen"
+                    aria-label="Mouth open lip-sync"
+                    value={manual.mouthOpen}
+                    onChange={(e) => setParam('mouthOpen', Number(e.target.value))}
+                  />
+                </label>
+              </div>
             </div>
 
             <div className="hekomi-studio-picker">
               <div>
-                <div className="hekomi-part-label">Outfits &amp; Anatomy Base (6)</div>
+                <div className="hekomi-part-label">Live2D Outfits (5)</div>
                 <div className="hekomi-outfit-grid">
                   {VTUBER_OUTFITS.map((preset) => (
                     <button
@@ -227,6 +264,15 @@ export default function WardrobeStudio({
                     </button>
                   ))}
                 </div>
+              </div>
+
+              <div className="hekomi-rig-notes">
+                <div className="hekomi-part-label">Rig Architecture</div>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-2)', lineHeight: 1.55 }}>
+                  21 amodal separated WebP layers rendered in painter&apos;s order with spherical 2.5D head-turn parallax,
+                  binocular iris tracking &amp; micro-saccades, asymmetric auto-blinking, live mouth lip-sync, and a
+                  4-node cascading S-wave hair physics chain.
+                </p>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>

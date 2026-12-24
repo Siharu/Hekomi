@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /read/
 Sitemap: https://hekomi.vercel.app/sitemap.xml
