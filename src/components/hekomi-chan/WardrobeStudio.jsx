@@ -5,6 +5,7 @@ import Live2DStage from './Live2DStage.jsx';
 
 const PREVIEW_MOODS = [
   { id: 'idle', label: 'Idle' },
+  { id: 'walk', label: 'Walk' },
   { id: 'happy', label: 'Happy' },
   { id: 'pout', label: 'Pout' },
   { id: 'wink', label: 'Wink' },
@@ -130,7 +131,8 @@ export default function WardrobeStudio({
               >
                 <Live2DStage
                   outfit={outfit}
-                  mood={previewMood}
+                  mood={previewMood === 'walk' ? 'idle' : previewMood}
+                  walking={previewMood === 'walk'}
                   rigMode={rigMode}
                   speaking={manualActive && manual.mouthOpen > 0.25}
                   paramsOverride={manualActive ? manual : null}

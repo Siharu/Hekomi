@@ -391,59 +391,228 @@ def main():
     save_webp(mouth_open_o, "mouth-open-o.webp", max_size=140)
     save_webp(mouth_pout, "mouth-pout.webp", max_size=140)
 
-    print("=== Extracting 5 Headless Outfit Bodies ===")
+    print("=== Extracting 5 Headless Outfit Bodies & Articulated Limbs ===")
     body_specs = [
-        ("hoodie", (10, 185, 282, 735)),
-        ("school", (278, 185, 545, 735)),
-        ("date",   (540, 185, 806, 735)),
-        ("cyber",  (800, 185, 1068, 735)),
-        ("pajama", (1060, 185, 1332, 735)),
+        ("hoodie", (10, 185, 282, 735), 0.505, False),
+        ("school", (278, 185, 545, 735), 0.518, False),
+        ("date",   (540, 185, 806, 735), 0.556, True),
+        ("cyber",  (800, 185, 1068, 735), 0.518, False),
+        ("pajama", (1060, 185, 1332, 735), 0.515, False),
     ]
+
+    def lerp_pts(y_val, pts):
+        if y_val <= pts[0][0]:
+            return pts[0][1]
+        if y_val >= pts[-1][0]:
+            return pts[-1][1]
+        for i in range(len(pts) - 1):
+            y0, x0 = pts[i]
+            y1, x1 = pts[i + 1]
+            if y0 <= y_val <= y1:
+                t = (y_val - y0) / max(1e-5, (y1 - y0))
+                return x0 + (x1 - x0) * t
+        return pts[-1][1]
+
+    def sample_color(im, sx, sy, default=(245, 215, 200, 255)):
+        w, h = im.size
+        px = im.load()
+        rs, gs, bs = [], [], []
+        for dy in range(-5, 6):
+            for dx in range(-5, 6):
+                x = max(0, min(w - 1, int(sx + dx)))
+                y = max(0, min(h - 1, int(sy + dy)))
+                r, g, b, a = px[x, y]
+                if a > 200:
+                    rs.append(r); gs.append(g); bs.append(b)
+        if not rs:
+            return default
+        rs.sort(); gs.sort(); bs.sort()
+        m = len(rs) // 2
+        return (rs[m], gs[m], bs[m], 255)
+
+    def segment_body(full_img, oid, hem_frac, wide_cardigan=False):
+        w, h = full_img.size
+        px = full_img.load()
+        hem_y = int(h * hem_frac)
+
+        # Diagonal arm-to-torso cut curve (left side, normalized)
+        if wide_cardigan:
+            left_pts = [
+                (0.00, 0.305), (0.07, 0.300), (0.14, 0.285),
+                (0.22, 0.258), (0.31, 0.222), (0.39, 0.190),
+                (0.45, 0.168), (0.55, 0.155), (1.00, 0.155),
+            ]
+        else:
+            left_pts = [
+                (0.00, 0.305), (0.07, 0.298), (0.14, 0.282),
+                (0.22, 0.262), (0.31, 0.242), (0.39, 0.226),
+                (0.45, 0.215), (0.55, 0.205), (1.00, 0.205),
+            ]
+
+        torso = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        arm_l = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        arm_r = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        leg_l = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        leg_r = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+
+        t_px = torso.load()
+        al_px = arm_l.load()
+        ar_px = arm_r.load()
+        ll_px = leg_l.load()
+        lr_px = leg_r.load()
+
+        # Paint seamless rounded shoulder ball-joint caps BEHIND the arms/torso overlap
+        sleeve_col_l = sample_color(full_img, w * 0.255, h * 0.145, (140, 140, 170, 255))
+        sleeve_col_r = sample_color(full_img, w * 0.745, h * 0.145, sleeve_col_l)
+        al_draw = ImageDraw.Draw(arm_l)
+        ar_draw = ImageDraw.Draw(arm_r)
+        cap_r = int(w * 0.088)
+        lx_p, ly_p = int(w * 0.295), int(h * 0.125)
+        rx_p, ry_p = int(w * 0.705), int(h * 0.125)
+        al_draw.ellipse((lx_p - cap_r, ly_p - cap_r, lx_p + cap_r, ly_p + cap_r), fill=sleeve_col_l)
+        ar_draw.ellipse((rx_p - cap_r, ry_p - cap_r, rx_p + cap_r, ry_p + cap_r), fill=sleeve_col_r)
+
+        # Split upper torso + arms cleanly along curved seam
+        arm_max_y = int(h * 0.495)
+        for y in range(h):
+            yf = y / max(1, h)
+            sx_l = lerp_pts(yf, left_pts) * w
+            sx_r = w - sx_l
+            for x in range(w):
+                rgba = px[x, y]
+                if rgba[3] == 0:
+                    continue
+                if y < arm_max_y:
+                    # Slight overlap (4px) around upper shoulder seam so zero gap opens on swing
+                    if x < sx_l:
+                        al_px[x, y] = rgba
+                        if y < int(h * 0.16) and x >= sx_l - 8:
+                            t_px[x, y] = rgba
+                    elif x > sx_r:
+                        ar_px[x, y] = rgba
+                        if y < int(h * 0.16) and x <= sx_r + 8:
+                            t_px[x, y] = rgba
+                    else:
+                        t_px[x, y] = rgba
+                elif y <= hem_y:
+                    t_px[x, y] = rgba
+
+                # Copy legs below skirt/shorts hem (2px overlap under hem)
+                if y >= hem_y - 2:
+                    if x < w // 2:
+                        ll_px[x, y] = rgba
+                    else:
+                        lr_px[x, y] = rgba
+
+        # Add seamless upward thigh extension caps behind skirt/shorts hem
+        # Sample skin tone from visible upper thigh on each side
+        thigh_l_col = sample_color(full_img, w * 0.395, min(h - 1, hem_y + 18), (252, 224, 212, 255))
+        thigh_r_col = sample_color(full_img, w * 0.605, min(h - 1, hem_y + 18), thigh_l_col)
+        # Measure horizontal thigh span right below hem for exact cap width
+        for side_px, side_img, col, x_rng in (
+            (ll_px, leg_l, thigh_l_col, range(0, w // 2)),
+            (lr_px, leg_r, thigh_r_col, range(w // 2, w)),
+        ):
+            y_probe = min(h - 1, hem_y + 6)
+            xs = [x for x in x_rng if side_px[x, y_probe][3] > 80]
+            if len(xs) >= 8:
+                tx0, tx1 = xs[0] + 1, xs[-1] - 1
+                cap_top = max(0, hem_y - 34)
+                dr = ImageDraw.Draw(side_img)
+                dr.rounded_rectangle((tx0, cap_top, tx1, hem_y + 4), radius=max(6, (tx1 - tx0) // 2), fill=col)
+
+        # Composite real pixels back over caps so real shading sits cleanly on top
+        for y in range(h):
+            yf = y / max(1, h)
+            sx_l = lerp_pts(yf, left_pts) * w
+            sx_r = w - sx_l
+            for x in range(w):
+                rgba = px[x, y]
+                if rgba[3] == 0:
+                    continue
+                if y < arm_max_y and x < sx_l:
+                    al_px[x, y] = rgba
+                if y < arm_max_y and x > sx_r:
+                    ar_px[x, y] = rgba
+                if y >= hem_y - 2:
+                    if x < w // 2:
+                        ll_px[x, y] = rgba
+                    else:
+                        lr_px[x, y] = rgba
+
+        return torso, arm_l, arm_r, leg_l, leg_r
+
     bodies = {}
-    for oid, box in body_specs:
-        # Remove outer background carefully (preserve cream cardigan, white socks, stars, bunny slippers)
+    body_parts = {}
+    body_pivots = {}
+    BODY_RECT = {"cx": 0.500, "cy": 0.646, "w": 0.680, "h": 0.640}
+    bx0 = BODY_RECT["cx"] - BODY_RECT["w"] * 0.5
+    by0 = BODY_RECT["cy"] - BODY_RECT["h"] * 0.5
+
+    for oid, box, hem_frac, wide_card in body_specs:
         b_img = trim_neck_soft(remove_outer_white(body_im.crop(box), lum_thresh=238, sat_thresh=20), feather_px=10)
         bodies[oid] = save_webp(b_img, f"body-{oid}.webp", max_size=640)
+        torso, arm_l, arm_r, leg_l, leg_r = segment_body(bodies[oid], oid, hem_frac, wide_cardigan=wide_card)
+        save_webp(torso, f"body-{oid}-torso.webp", max_size=640)
+        save_webp(arm_l, f"body-{oid}-arm-l.webp", max_size=640)
+        save_webp(arm_r, f"body-{oid}-arm-r.webp", max_size=640)
+        save_webp(leg_l, f"body-{oid}-leg-l.webp", max_size=640)
+        save_webp(leg_r, f"body-{oid}-leg-r.webp", max_size=640)
+        body_parts[oid] = {
+            "torso": torso, "arm_l": arm_l, "arm_r": arm_r, "leg_l": leg_l, "leg_r": leg_r,
+        }
+        body_pivots[oid] = {
+            "armL": {"x": round(bx0 + 0.300 * BODY_RECT["w"], 4), "y": round(by0 + 0.115 * BODY_RECT["h"], 4)},
+            "armR": {"x": round(bx0 + 0.700 * BODY_RECT["w"], 4), "y": round(by0 + 0.115 * BODY_RECT["h"], 4)},
+            "legL": {"x": round(bx0 + 0.405 * BODY_RECT["w"], 4), "y": round(by0 + (hem_frac - 0.025) * BODY_RECT["h"], 4)},
+            "legR": {"x": round(bx0 + 0.595 * BODY_RECT["w"], 4), "y": round(by0 + (hem_frac - 0.025) * BODY_RECT["h"], 4)},
+            "hip":  {"x": round(bx0 + 0.500 * BODY_RECT["w"], 4), "y": round(by0 + hem_frac * BODY_RECT["h"], 4)},
+        }
 
-    # Normalized Live2D Canvas coordinate system:
-    # Logical canvas = 500 x 860 (center X = 0.5, head neck pivot ~ y = 0.352)
-    # Every part entry: { src, cx, cy, w, h, depthZ, group }
+    # Normalized Live2D Canvas coordinate system: 500 x 860
+    # Eye sub-layers (sclera/iris/lashes/eyelids/brows) share EXACT depthZ=0.42 so they never detach!
     rig = {
         "canvas": {"width": 500, "height": 860},
-        "headPivot": {"x": 0.500, "y": 0.352},
-        "outfits": {
-            "hoodie": "/hekomi-chan/live2d/body-hoodie.webp",
-            "school": "/hekomi-chan/live2d/body-school.webp",
-            "date": "/hekomi-chan/live2d/body-date.webp",
-            "cyber": "/hekomi-chan/live2d/body-cyber.webp",
-            "pajama": "/hekomi-chan/live2d/body-pajama.webp",
+        "headPivot": {"x": 0.500, "y": 0.362},
+        "bodyRect": BODY_RECT,
+        "bodyPivots": body_pivots,
+        "outfits": {oid: f"/hekomi-chan/live2d/body-{oid}.webp" for oid, *_ in body_specs},
+        "outfitParts": {
+            oid: {
+                "torso": f"/hekomi-chan/live2d/body-{oid}-torso.webp",
+                "arm_l": f"/hekomi-chan/live2d/body-{oid}-arm-l.webp",
+                "arm_r": f"/hekomi-chan/live2d/body-{oid}-arm-r.webp",
+                "leg_l": f"/hekomi-chan/live2d/body-{oid}-leg-l.webp",
+                "leg_r": f"/hekomi-chan/live2d/body-{oid}-leg-r.webp",
+            }
+            for oid, *_ in body_specs
         },
         "specialPoses": {
             "read": "/hekomi-chan/read.webp",
             "sleep": "/hekomi-chan/sprites/sleep-pajama.webp",
         },
         "layers": {
-            "back_hair":    {"src": "/hekomi-chan/live2d/back-hair.webp",    "cx": 0.500, "cy": 0.312, "w": 0.72, "h": 0.515, "depthZ": -0.82, "group": "back_hair"},
-            "body":         {"src": "/hekomi-chan/live2d/body-hoodie.webp",  "cx": 0.500, "cy": 0.646, "w": 0.68, "h": 0.640, "depthZ": -0.10, "group": "body"},
-            "head_base":    {"src": "/hekomi-chan/live2d/head-base.webp",    "cx": 0.500, "cy": 0.250, "w": 0.445, "h": 0.288, "depthZ": 0.30, "group": "head"},
-            "sclera_l":     {"src": "/hekomi-chan/live2d/sclera-l.webp",     "cx": 0.422, "cy": 0.264, "w": 0.120, "h": 0.058, "depthZ": 0.58, "group": "eye_l"},
-            "sclera_r":     {"src": "/hekomi-chan/live2d/sclera-r.webp",     "cx": 0.578, "cy": 0.264, "w": 0.120, "h": 0.058, "depthZ": 0.58, "group": "eye_r"},
-            "iris_l":       {"src": "/hekomi-chan/live2d/iris-l.webp",       "cx": 0.426, "cy": 0.267, "w": 0.078, "h": 0.055, "depthZ": 0.68, "group": "iris_l"},
-            "iris_r":       {"src": "/hekomi-chan/live2d/iris-r.webp",       "cx": 0.574, "cy": 0.267, "w": 0.078, "h": 0.055, "depthZ": 0.68, "group": "iris_r"},
-            "lashes_l":     {"src": "/hekomi-chan/live2d/lashes-l.webp",     "cx": 0.422, "cy": 0.259, "w": 0.136, "h": 0.060, "depthZ": 0.72, "group": "eye_l"},
-            "lashes_r":     {"src": "/hekomi-chan/live2d/lashes-r.webp",     "cx": 0.578, "cy": 0.259, "w": 0.136, "h": 0.060, "depthZ": 0.72, "group": "eye_r"},
-            "eyelid_happy": {"src": "/hekomi-chan/live2d/eyelid-happy.webp", "cx": 0.422, "cy": 0.266, "w": 0.128, "h": 0.036, "depthZ": 0.72, "group": "lid"},
-            "eyelid_sleep": {"src": "/hekomi-chan/live2d/eyelid-sleep.webp", "cx": 0.422, "cy": 0.268, "w": 0.128, "h": 0.032, "depthZ": 0.72, "group": "lid"},
-            "brow_l":       {"src": "/hekomi-chan/live2d/brow-l.webp",       "cx": 0.420, "cy": 0.220, "w": 0.098, "h": 0.017, "depthZ": 0.70, "group": "brow_l"},
-            "brow_r":       {"src": "/hekomi-chan/live2d/brow-r.webp",       "cx": 0.580, "cy": 0.220, "w": 0.098, "h": 0.017, "depthZ": 0.70, "group": "brow_r"},
-            "mouth_smile":  {"src": "/hekomi-chan/live2d/mouth-smile.webp",  "cx": 0.500, "cy": 0.312, "w": 0.068, "h": 0.015, "depthZ": 0.74, "group": "mouth"},
-            "mouth_open_a": {"src": "/hekomi-chan/live2d/mouth-open-a.webp", "cx": 0.500, "cy": 0.316, "w": 0.072, "h": 0.028, "depthZ": 0.74, "group": "mouth"},
-            "mouth_open_o": {"src": "/hekomi-chan/live2d/mouth-open-o.webp", "cx": 0.500, "cy": 0.315, "w": 0.044, "h": 0.028, "depthZ": 0.74, "group": "mouth"},
-            "mouth_pout":   {"src": "/hekomi-chan/live2d/mouth-pout.webp",   "cx": 0.500, "cy": 0.313, "w": 0.062, "h": 0.016, "depthZ": 0.74, "group": "mouth"},
-            "side_lock_l":  {"src": "/hekomi-chan/live2d/side-lock-l.webp",  "cx": 0.342, "cy": 0.338, "w": 0.145, "h": 0.275, "depthZ": 0.86, "group": "lock_l"},
-            "side_lock_r":  {"src": "/hekomi-chan/live2d/side-lock-r.webp",  "cx": 0.658, "cy": 0.338, "w": 0.145, "h": 0.275, "depthZ": 0.86, "group": "lock_r"},
-            "bangs":        {"src": "/hekomi-chan/live2d/bangs.webp",        "cx": 0.500, "cy": 0.232, "w": 0.562, "h": 0.325, "depthZ": 0.96, "group": "bangs"},
-            "ahoge":        {"src": "/hekomi-chan/live2d/ahoge.webp",        "cx": 0.495, "cy": 0.072, "w": 0.132, "h": 0.088, "depthZ": 0.94, "group": "ahoge"},
+            "back_hair":    {"src": "/hekomi-chan/live2d/back-hair.webp",    "cx": 0.500, "cy": 0.316, "w": 0.720, "h": 0.520, "depthZ": -0.28, "group": "back_hair"},
+            "body":         {"src": "/hekomi-chan/live2d/body-hoodie.webp",  "cx": 0.500, "cy": 0.646, "w": 0.680, "h": 0.640, "depthZ": -0.06, "group": "body"},
+            "side_lock_l":  {"src": "/hekomi-chan/live2d/side-lock-l.webp",  "cx": 0.345, "cy": 0.345, "w": 0.145, "h": 0.275, "depthZ": 0.06,  "group": "lock_l"},
+            "side_lock_r":  {"src": "/hekomi-chan/live2d/side-lock-r.webp",  "cx": 0.655, "cy": 0.345, "w": 0.145, "h": 0.275, "depthZ": 0.06,  "group": "lock_r"},
+            "head_base":    {"src": "/hekomi-chan/live2d/head-base.webp",    "cx": 0.500, "cy": 0.258, "w": 0.448, "h": 0.296, "depthZ": 0.14,  "group": "head"},
+            "sclera_l":     {"src": "/hekomi-chan/live2d/sclera-l.webp",     "cx": 0.422, "cy": 0.268, "w": 0.120, "h": 0.058, "depthZ": 0.42,  "group": "eye_l"},
+            "sclera_r":     {"src": "/hekomi-chan/live2d/sclera-r.webp",     "cx": 0.578, "cy": 0.268, "w": 0.120, "h": 0.058, "depthZ": 0.42,  "group": "eye_r"},
+            "iris_l":       {"src": "/hekomi-chan/live2d/iris-l.webp",       "cx": 0.425, "cy": 0.271, "w": 0.076, "h": 0.054, "depthZ": 0.42,  "group": "iris_l"},
+            "iris_r":       {"src": "/hekomi-chan/live2d/iris-r.webp",       "cx": 0.575, "cy": 0.271, "w": 0.076, "h": 0.054, "depthZ": 0.42,  "group": "iris_r"},
+            "lashes_l":     {"src": "/hekomi-chan/live2d/lashes-l.webp",     "cx": 0.422, "cy": 0.263, "w": 0.136, "h": 0.060, "depthZ": 0.42,  "group": "eye_l"},
+            "lashes_r":     {"src": "/hekomi-chan/live2d/lashes-r.webp",     "cx": 0.578, "cy": 0.263, "w": 0.136, "h": 0.060, "depthZ": 0.42,  "group": "eye_r"},
+            "eyelid_happy": {"src": "/hekomi-chan/live2d/eyelid-happy.webp", "cx": 0.422, "cy": 0.270, "w": 0.128, "h": 0.036, "depthZ": 0.42,  "group": "lid"},
+            "eyelid_sleep": {"src": "/hekomi-chan/live2d/eyelid-sleep.webp", "cx": 0.422, "cy": 0.272, "w": 0.128, "h": 0.032, "depthZ": 0.42,  "group": "lid"},
+            "brow_l":       {"src": "/hekomi-chan/live2d/brow-l.webp",       "cx": 0.420, "cy": 0.224, "w": 0.098, "h": 0.017, "depthZ": 0.42,  "group": "brow_l"},
+            "brow_r":       {"src": "/hekomi-chan/live2d/brow-r.webp",       "cx": 0.580, "cy": 0.224, "w": 0.098, "h": 0.017, "depthZ": 0.42,  "group": "brow_r"},
+            "mouth_smile":  {"src": "/hekomi-chan/live2d/mouth-smile.webp",  "cx": 0.500, "cy": 0.314, "w": 0.068, "h": 0.015, "depthZ": 0.40,  "group": "mouth"},
+            "mouth_open_a": {"src": "/hekomi-chan/live2d/mouth-open-a.webp", "cx": 0.500, "cy": 0.318, "w": 0.072, "h": 0.028, "depthZ": 0.40,  "group": "mouth"},
+            "mouth_open_o": {"src": "/hekomi-chan/live2d/mouth-open-o.webp", "cx": 0.500, "cy": 0.317, "w": 0.044, "h": 0.028, "depthZ": 0.40,  "group": "mouth"},
+            "mouth_pout":   {"src": "/hekomi-chan/live2d/mouth-pout.webp",   "cx": 0.500, "cy": 0.315, "w": 0.062, "h": 0.016, "depthZ": 0.40,  "group": "mouth"},
+            "bangs":        {"src": "/hekomi-chan/live2d/bangs.webp",        "cx": 0.500, "cy": 0.238, "w": 0.562, "h": 0.326, "depthZ": 0.48,  "group": "bangs"},
+            "ahoge":        {"src": "/hekomi-chan/live2d/ahoge.webp",        "cx": 0.495, "cy": 0.078, "w": 0.132, "h": 0.088, "depthZ": 0.46,  "group": "ahoge"},
         },
     }
 
@@ -452,92 +621,114 @@ def main():
         json.dump(rig, f, indent=2)
     print(f"Saved rig manifest -> {rig_path}")
 
-    # Compose mandatory visual inspection strip!
+    # Mandatory 6-panel Walk & Alignment visual check strip
     cw, ch = 500, 860
-    def compose(outfit="hoodie", head_x=0.0, head_y=0.0, mood="idle", talking=False, bg=(22, 24, 34, 255)):
-        canvas = Image.new("RGBA", (cw, ch), bg)
-        layers_map = rig["layers"]
 
-        def paste_layer(key, img, dx=0.0, dy=0.0, mirror=False, sy=1.0, sx=1.0):
-            spec = layers_map[key]
-            tw = max(1, int(spec["w"] * cw * sx))
-            th = max(1, int(spec["h"] * ch * sy))
-            im = img.transpose(Image.FLIP_LEFT_RIGHT) if mirror else img
-            im = im.resize((tw, th), Image.LANCZOS)
-            px = int((spec["cx"] + dx + head_x * spec["depthZ"] * 0.036) * cw - tw / 2)
-            py = int((spec["cy"] + dy + head_y * spec["depthZ"] * 0.022) * ch - th / 2)
-            canvas.alpha_composite(im, (px, py))
+    def paste_rotated(canvas, img, rect_cx, rect_cy, rect_w, rect_h, piv_x, piv_y, angle_rad=0.0, dx=0.0, dy=0.0, mirror=False, local_rot_deg=0.0):
+        tw = max(1, int(rect_w * cw))
+        th = max(1, int(rect_h * ch))
+        im = img.transpose(Image.FLIP_LEFT_RIGHT) if mirror else img
+        im = im.resize((tw, th), Image.LANCZOS)
+        if abs(local_rot_deg) > 0.1:
+            im = im.rotate(-local_rot_deg, resample=Image.BICUBIC, expand=True)
+        # Paste onto full canvas with rotation around (piv_x, piv_y)
+        layer = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        px = int((rect_cx + dx) * cw - im.width / 2)
+        py = int((rect_cy + dy) * ch - im.height / 2)
+        layer.alpha_composite(im, (px, py))
+        if abs(angle_rad) > 0.001:
+            layer = layer.rotate(math.degrees(-angle_rad), resample=Image.BICUBIC, center=(int(piv_x * cw), int(piv_y * ch)))
+        canvas.alpha_composite(layer)
 
-        paste_layer("back_hair", back_hair)
-        paste_layer("body", bodies[outfit])
-        paste_layer("head_base", head_base)
+    def compose_pose(outfit="hoodie", head_x=0.0, head_y=0.0, mood="idle", leg_l=0.0, leg_r=0.0, arm_l=0.0, arm_r=0.0, bob=0.0):
+        canvas = Image.new("RGBA", (cw, ch), (20, 22, 32, 255))
+        L = rig["layers"]
+        bp = rig["bodyPivots"][outfit]
+        br = rig["bodyRect"]
+        parts = body_parts[outfit]
+        par = lambda z: (head_x * z * 0.032, head_y * z * 0.018)
 
+        # 1. Back hair
+        dx, dy = par(L["back_hair"]["depthZ"])
+        paste_rotated(canvas, back_hair, L["back_hair"]["cx"], L["back_hair"]["cy"], L["back_hair"]["w"], L["back_hair"]["h"], 0.5, 0.362, 0.0, dx, dy + bob)
+
+        # 2. Legs (behind torso)
+        paste_rotated(canvas, parts["leg_l"], br["cx"], br["cy"], br["w"], br["h"], bp["legL"]["x"], bp["legL"]["y"], leg_l, 0, bob)
+        paste_rotated(canvas, parts["leg_r"], br["cx"], br["cy"], br["w"], br["h"], bp["legR"]["x"], bp["legR"]["y"], leg_r, 0, bob)
+
+        # 3. Arms (behind torso shoulders)
+        paste_rotated(canvas, parts["arm_l"], br["cx"], br["cy"], br["w"], br["h"], bp["armL"]["x"], bp["armL"]["y"], arm_l, 0, bob)
+        paste_rotated(canvas, parts["arm_r"], br["cx"], br["cy"], br["w"], br["h"], bp["armR"]["x"], bp["armR"]["y"], arm_r, 0, bob)
+
+        # 4. Torso
+        paste_rotated(canvas, parts["torso"], br["cx"], br["cy"], br["w"], br["h"], 0.5, 0.65, 0.0, 0, bob)
+
+        # 5. Side locks (behind head_base, over shoulders!)
+        for k, im in (("side_lock_l", side_lock_l), ("side_lock_r", side_lock_r)):
+            sp = L[k]; dx, dy = par(sp["depthZ"])
+            paste_rotated(canvas, im, sp["cx"], sp["cy"], sp["w"], sp["h"], 0.5, 0.362, 0.0, dx, dy + bob)
+
+        # 6. Head base
+        sp = L["head_base"]; dx, dy = par(sp["depthZ"])
+        paste_rotated(canvas, head_base, sp["cx"], sp["cy"], sp["w"], sp["h"], 0.5, 0.362, 0.0, dx, dy + bob)
+
+        # 7. Eyes (locked at depthZ=0.42)
         if mood == "happy":
-            paste_layer("eyelid_happy", eyelid_happy, dx=0.0, dy=0.0)
-            paste_layer("eyelid_happy", eyelid_happy, dx=0.156, dy=0.0, mirror=True)
-        elif mood == "wink":
-            paste_layer("eyelid_happy", eyelid_happy, dx=0.0, dy=0.0)
-            paste_layer("sclera_r", sclera_r)
-            paste_layer("iris_r", iris_r, dx=head_x * 0.012, dy=head_y * 0.006)
-            paste_layer("lashes_r", lashes_r)
-        elif mood == "sleep":
-            paste_layer("eyelid_sleep", eyelid_sleep, dx=0.0, dy=0.0)
-            paste_layer("eyelid_sleep", eyelid_sleep, dx=0.156, dy=0.0, mirror=True)
+            sp = L["eyelid_happy"]; dx, dy = par(sp["depthZ"])
+            paste_rotated(canvas, eyelid_happy, sp["cx"], sp["cy"], sp["w"], sp["h"], 0.5, 0.362, 0.0, dx, dy + bob)
+            paste_rotated(canvas, eyelid_happy, 0.578, sp["cy"], sp["w"], sp["h"], 0.5, 0.362, 0.0, dx, dy + bob, mirror=True)
         else:
-            paste_layer("sclera_l", sclera_l)
-            paste_layer("sclera_r", sclera_r)
-            paste_layer("iris_l", iris_l, dx=head_x * 0.012, dy=head_y * 0.006)
-            paste_layer("iris_r", iris_r, dx=head_x * 0.012, dy=head_y * 0.006)
-            paste_layer("lashes_l", lashes_l)
-            paste_layer("lashes_r", lashes_r)
+            for k, im in (("sclera_l", sclera_l), ("sclera_r", sclera_r)):
+                sp = L[k]; dx, dy = par(sp["depthZ"])
+                paste_rotated(canvas, im, sp["cx"], sp["cy"], sp["w"], sp["h"], 0.5, 0.362, 0.0, dx, dy + bob)
+            for k, im in (("iris_l", iris_l), ("iris_r", iris_r)):
+                sp = L[k]; dx, dy = par(sp["depthZ"])
+                paste_rotated(canvas, im, sp["cx"], sp["cy"], sp["w"], sp["h"], 0.5, 0.362, 0.0, dx + head_x * 0.008, dy + head_y * 0.0045 + bob)
+            for k, im in (("lashes_l", lashes_l), ("lashes_r", lashes_r)):
+                sp = L[k]; dx, dy = par(sp["depthZ"])
+                paste_rotated(canvas, im, sp["cx"], sp["cy"], sp["w"], sp["h"], 0.5, 0.362, 0.0, dx, dy + bob)
 
-        brow_dy = -0.007 if mood == "happy" else (0.008 if mood == "pout" else 0.0)
-        paste_layer("brow_l", brow_l, dy=brow_dy)
-        paste_layer("brow_r", brow_r, dy=brow_dy)
+        # 8. Brows (rotated around OWN center!)
+        brow_dy = -0.007 if mood == "happy" else (0.007 if mood == "pout" else 0.0)
+        brow_rot = 12.5 if mood == "pout" else 0.0
+        sp = L["brow_l"]; dx, dy = par(sp["depthZ"])
+        paste_rotated(canvas, brow_l, sp["cx"], sp["cy"], sp["w"], sp["h"], 0.5, 0.362, 0.0, dx, dy + brow_dy + bob, local_rot_deg=brow_rot)
+        sp = L["brow_r"]; dx, dy = par(sp["depthZ"])
+        paste_rotated(canvas, brow_r, sp["cx"], sp["cy"], sp["w"], sp["h"], 0.5, 0.362, 0.0, dx, dy + brow_dy + bob, local_rot_deg=-brow_rot)
 
-        if talking or mood == "happy":
-            paste_layer("mouth_open_a", mouth_open_a)
-        elif mood == "pout":
-            paste_layer("mouth_pout", mouth_pout)
-        else:
-            paste_layer("mouth_smile", mouth_smile)
+        # 9. Mouth
+        mk, mim = ("mouth_open_a", mouth_open_a) if mood == "happy" else (("mouth_pout", mouth_pout) if mood == "pout" else ("mouth_smile", mouth_smile))
+        sp = L[mk]; dx, dy = par(sp["depthZ"])
+        paste_rotated(canvas, mim, sp["cx"], sp["cy"], sp["w"], sp["h"], 0.5, 0.362, 0.0, dx, dy + bob)
 
-        paste_layer("side_lock_l", side_lock_l)
-        paste_layer("side_lock_r", side_lock_r)
-        paste_layer("bangs", bangs)
-        paste_layer("ahoge", ahoge)
+        # 10. Bangs & Ahoge
+        for k, im in (("bangs", bangs), ("ahoge", ahoge)):
+            sp = L[k]; dx, dy = par(sp["depthZ"])
+            paste_rotated(canvas, im, sp["cx"], sp["cy"], sp["w"], sp["h"], 0.5, 0.362, 0.0, dx, dy + bob)
+
         return canvas
 
     tw, th = 260, 447
-    sheet = Image.new("RGBA", (tw * 5, th * 2), (18, 20, 30, 255))
-    row1 = [
-        ("Hoodie", "hoodie", 0, 0, "idle", False),
-        ("School", "school", 0, 0, "idle", False),
-        ("Date",   "date",   0, 0, "idle", False),
-        ("Cyber",  "cyber",  0, 0, "idle", False),
-        ("Pajama", "pajama", 0, 0, "idle", False),
+    walk_sheet = Image.new("RGBA", (tw * 6, th), (18, 20, 30, 255))
+    frames = [
+        ("1. Neutral",      "hoodie",  0.0, 0.0, "idle",   0.0,   0.0,   0.0,   0.0,   0.0),
+        ("2. Turn Left",    "school", -1.0, 0.0, "idle",   0.0,   0.0,   0.0,   0.0,   0.0),
+        ("3. Right + Pout", "school",  1.0, 0.1, "pout",   0.0,   0.0,   0.16, -0.16,  0.0),
+        ("4. Walk A",       "hoodie",  0.1, 0.0, "idle",   0.14, -0.06,  0.34,  0.04, -0.018),
+        ("5. Walk B",       "cyber",  -0.1, 0.0, "idle",  -0.06,  0.14, -0.04, -0.34, -0.018),
+        ("6. Happy Wave",   "date",    0.1, -0.2,"happy",  0.0,   0.0,   0.18, -0.92, -0.010),
     ]
-    row2 = [
-        ("Look Left",  "hoodie", -1.0, 0.0, "idle", False),
-        ("Look Right", "hoodie",  1.0, 0.0, "idle", False),
-        ("Happy",      "date",    0.0, -0.3, "happy", True),
-        ("Pout",       "school",  0.3, 0.2, "pout", False),
-        ("Wink+Talk",  "cyber",  -0.3, -0.2, "wink", True),
-    ]
-    draw = ImageDraw.Draw(sheet)
-    for ci, (label, o, hx, hy, m, talk) in enumerate(row1):
-        p = compose(o, hx, hy, m, talk).resize((tw, th), Image.LANCZOS)
-        sheet.alpha_composite(p, (ci * tw, 0))
-        draw.text((ci * tw + 12, 10), label, fill=(220, 230, 255, 255))
-    for ci, (label, o, hx, hy, m, talk) in enumerate(row2):
-        p = compose(o, hx, hy, m, talk).resize((tw, th), Image.LANCZOS)
-        sheet.alpha_composite(p, (ci * tw, th))
-        draw.text((ci * tw + 12, th + 10), label, fill=(140, 240, 215, 255))
+    wdraw = ImageDraw.Draw(walk_sheet)
+    for ci, (label, o, hx, hy, m, ll, lr, al, ar, bob) in enumerate(frames):
+        p = compose_pose(o, hx, hy, m, ll, lr, al, ar, bob).resize((tw, th), Image.LANCZOS)
+        walk_sheet.alpha_composite(p, (ci * tw, 0))
+        wdraw.text((ci * tw + 12, 10), label, fill=(140, 240, 215, 255))
 
-    check_path = os.path.join(SCRATCH_DIR, "live2d-composite-check.png")
-    sheet.convert("RGB").save(check_path, "PNG")
-    print(f"Saved visual registration check -> {check_path}")
+    walk_path = os.path.join(SCRATCH_DIR, "live2d-walk-check.png")
+    walk_sheet.convert("RGB").save(walk_path, "PNG")
+    print(f"Saved walk & alignment check -> {walk_path}")
 
 
 if __name__ == "__main__":
     main()
+

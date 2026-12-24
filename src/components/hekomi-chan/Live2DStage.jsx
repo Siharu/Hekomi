@@ -2,20 +2,20 @@ import React, { useEffect, useRef, useState } from 'react';
 import { resolveSpriteSrc } from './sprites.js';
 
 /**
- * True Multi-Layer Live2D Cubism-Style WebGL VTuber Engine (Zero dependencies, 60fps)
+ * Full-Body Articulated Multi-Layer Live2D WebGL VTuber Engine (Zero dependencies, 60fps)
  *
- * Renders Hekomi-chan from 21 amodal separated transparent PNG/WebP layers:
- *   back_hair → body_{outfit} → head_base → sclera → iris (tracked + micro-saccades)
- *   → lashes / eyelids (auto blink) → brows → mouth (lip-sync) → side_locks
- *   → bangs (strong foreground 2.5D parallax) → ahoge (spring whip)
+ * Renders Hekomi-chan from amodal separated transparent WebP layers in painter's order:
+ *   back_hair → leg_l / leg_r → arm_l / arm_r → torso → side_locks → head_base
+ *   → sclera / iris (binocular tracking + micro-saccades) / lashes / eyelids (auto blink)
+ *   → brows (local-pivot furrow!) → mouth (lip-sync) → bangs → ahoge
  *
  * Features:
- * - Spherical 2.5D head-turn parallax (back hair shifts opposite to bangs!)
- * - 4-node cascading S-wave travelling-wave hair physics chain
- * - Independent binocular eye tracking with organic micro-saccades & real auto-blink
- * - Real-time mouth lip-sync when speaking or controlled via Studio sliders
- * - Smooth transition to dedicated full-body studio poses for `read` & `sleep`
- * - Inspector modes: `normal`, `wireframe` (Live2D deformer grid), `layers` (exploded Z depth)
+ * - True articulated full-body walking (bipedal leg stride + foot lift + counter-arm swing + bounce)
+ * - Playful dangling leg kicks & raised arms while dragging
+ * - Cheerful waving right arm on happy / headpat reactions
+ * - Exact local-pivot rotation (uLocalRot) for eyebrows + global pivot rotation (uRot) for limbs/head
+ * - Locked facial depthZ (0.42) so eyelashes, scleras, irises & brows never detach on head turns
+ * - 4-node cascading S-wave hair physics chain + drag/whip spring impulses
  */
 
 const RIG_URL = '/hekomi-chan/live2d/rig.json';
@@ -31,16 +31,17 @@ const VERT_SRC = `
 
   // Deformer params
   uniform vec2 uShift;       // layer center shift in logical 0..1 space
-  uniform float uRot;        // rotation radians around uPivot
-  uniform vec2 uPivot;       // local pivot in normalized 0..1 space
+  uniform float uLocalRot;   // local rotation radians around layer own center (brows!)
+  uniform float uRot;        // rotation radians around uPivot (limbs/head/ahoge!)
+  uniform vec2 uPivot;       // pivot in normalized 0..1 space
   uniform vec2 uScale;       // local (sx, sy) scale around layer center
   uniform vec4 uWave;        // 4-node cascading S-wave chain (s0, s1, s2, s3)
   uniform float uWaveAmt;    // amplitude of travelling wave deformation
   uniform float uBreathe;    // ribcage breathing cycle (sin wave)
-  uniform float uBreatheAmt; // 0 for rigid layers, >0 for body/head
-  uniform float uWalk;       // 0..1 walking sway blend
+  uniform float uBreatheAmt; // 0 for rigid layers, >0 for torso
+  uniform float uWalk;       // 0..1 walking blend
   uniform float uTime;
-  uniform float uFlipPivot;  // extra head-bob y offset
+  uniform float uFlipPivot;  // extra vertical bounce y offset
 
   varying vec2 vUv;
 
@@ -58,28 +59,35 @@ const VERT_SRC = `
     float chain = v < 0.333 ? s01 : (v < 0.666 ? s12 : s23);
     float pin = smoothstep(0.0, 0.25, v);
     local.x += chain * pin * uWaveAmt;
-    // Slight arc droop when whipped far to one side
-    local.y += abs(chain) * pin * abs(uWaveAmt) * 0.16;
+    local.y += abs(chain) * pin * abs(uWaveAmt) * 0.14;
 
-    // 2. Organic ribcage breathing expansion on body layer
+    // 2. Organic ribcage breathing expansion & skirt hem sway on torso layer
     if (uBreatheAmt > 0.0) {
-      float chestMask = exp(-pow((v - 0.26) / 0.16, 2.0));
-      local.x += (aUv.x - 0.5) * chestMask * uBreathe * uBreatheAmt * 0.048;
-      local.y -= smoothstep(0.92, 0.12, v) * uBreathe * uBreatheAmt * 0.012;
-      // Walking hip/leg sway
-      float hem = smoothstep(0.28, 0.90, v);
-      local.x += sin(uTime * 8.5) * 0.022 * uWalk * hem;
-      local.y -= abs(sin(uTime * 8.5)) * 0.018 * uWalk * smoothstep(0.98, 0.20, v);
+      float chestMask = exp(-pow((v - 0.22) / 0.15, 2.0));
+      local.x += (aUv.x - 0.5) * chestMask * uBreathe * uBreatheAmt * 0.052;
+      local.y -= smoothstep(0.55, 0.08, v) * uBreathe * uBreatheAmt * 0.012;
+      // Subtle pleated skirt sway during walking
+      float hem = smoothstep(0.32, 0.56, v) * smoothstep(0.75, 0.52, v);
+      local.x += sin(uTime * 7.8) * 0.022 * uWalk * hem;
+    }
+
+    // 3. Scale local into canvas units & apply exact local-center rotation (eyebrow furrow, etc.)
+    float ar = 500.0 / 860.0;
+    vec2 ofs = local * uRect.zw;
+    if (abs(uLocalRot) > 0.0001) {
+      vec2 ld = vec2(ofs.x * ar, ofs.y);
+      float lc = cos(uLocalRot);
+      float ls = sin(uLocalRot);
+      vec2 lr = vec2(ld.x * lc - ld.y * ls, ld.x * ls + ld.y * lc);
+      ofs = vec2(lr.x / ar, lr.y);
     }
 
     // Place in normalized 0..1 canvas space
-    vec2 p = uRect.xy + local * uRect.zw + uShift;
+    vec2 p = uRect.xy + ofs + uShift;
 
-    // 3. Pivot rotation (head roll around neck pivot / brow tilt around brow center)
+    // 4. Global pivot rotation (head roll around neck pivot / limb swing around shoulder & hip!)
     if (abs(uRot) > 0.0001) {
       vec2 d = p - uPivot;
-      // Account for 500x860 logical aspect ratio (approx 0.581)
-      float ar = 500.0 / 860.0;
       d.x *= ar;
       float c = cos(uRot);
       float s = sin(uRot);
@@ -102,7 +110,7 @@ const FRAG_SRC = `
   uniform sampler2D uTex;
   uniform float uAlpha;
   uniform float uBlush;
-  uniform float uWireMode;   // 1.0 when rendering wireframe overlay lines
+  uniform float uWireMode;
   uniform vec3 uWireColor;
 
   void main() {
@@ -114,7 +122,6 @@ const FRAG_SRC = `
     col.a *= uAlpha;
     if (col.a < 0.02) discard;
 
-    // Soft warm rosy tint during headpats or happy reactions
     if (uBlush > 0.01) {
       col.rgb = mix(col.rgb, vec3(1.0, 0.80, 0.88), uBlush * 0.14);
     }
@@ -204,9 +211,10 @@ export default function Live2DStage({
   walking = false,
   faceLeft = false,
   hopping = false,
+  dragging = false,
   speaking = false,
   rigMode = 'normal', // 'normal' | 'wireframe' | 'layers'
-  paramsOverride = null, // optional { headX, headY, blink, mouthOpen }
+  paramsOverride = null,
   impulseNonce = 0,
   dragImpulseRef = null,
   interactivePreview = false,
@@ -221,6 +229,7 @@ export default function Live2DStage({
     walking,
     faceLeft,
     hopping,
+    dragging,
     speaking,
     rigMode,
     paramsOverride,
@@ -232,6 +241,7 @@ export default function Live2DStage({
     walking,
     faceLeft,
     hopping,
+    dragging,
     speaking,
     rigMode,
     paramsOverride,
@@ -241,7 +251,6 @@ export default function Live2DStage({
   const previewLookRef = useRef({ x: 0, y: 0 });
   const impulseQueueRef = useRef(0);
 
-  // Trigger hair-whip spring impulse whenever user clicks Physics Whip
   useEffect(() => {
     if (impulseNonce > 0) {
       impulseQueueRef.current += (impulseNonce % 2 === 0 ? -1 : 1) * 9.5;
@@ -285,6 +294,7 @@ export default function Live2DStage({
       uFlip: gl.getUniformLocation(prog, 'uFlip'),
       uMirrorUv: gl.getUniformLocation(prog, 'uMirrorUv'),
       uShift: gl.getUniformLocation(prog, 'uShift'),
+      uLocalRot: gl.getUniformLocation(prog, 'uLocalRot'),
       uRot: gl.getUniformLocation(prog, 'uRot'),
       uPivot: gl.getUniformLocation(prog, 'uPivot'),
       uScale: gl.getUniformLocation(prog, 'uScale'),
@@ -334,9 +344,11 @@ export default function Live2DStage({
       .then((manifest) => {
         if (disposed) return;
         rig = manifest;
-        // Kick off eager texture loads for all layers, outfits, and special poses
         Object.values(manifest.layers || {}).forEach((l) => getTexture(l.src));
         Object.values(manifest.outfits || {}).forEach((src) => getTexture(src));
+        Object.values(manifest.outfitParts || {}).forEach((partMap) => {
+          Object.values(partMap).forEach((src) => getTexture(src));
+        });
         Object.values(manifest.specialPoses || {}).forEach((src) => getTexture(src));
       })
       .catch(() => {
@@ -356,35 +368,31 @@ export default function Live2DStage({
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     ro?.observe(canvas);
 
-    // Physics simulation state
     const sim = {
       lookX: 0,
       lookY: 0,
       saccX: 0,
       saccY: 0,
       nextSaccAt: 1.8,
-      // 4-node cascading S-wave hair chain + velocities
       hair: [0, 0, 0, 0],
       hairV: [0, 0, 0, 0],
-      // Ahoge independent spring pendulum
       ahoge: 0,
       ahogeV: 0,
-      // Side locks spring pendulums
       lockL: 0,
       lockLV: 0,
       lockR: 0,
       lockRV: 0,
-      // Auto blink state machine (0 open .. 1 closed)
       blink: 0,
-      blinkPhase: 'open', // 'open' | 'closing' | 'opening'
+      blinkPhase: 'open',
       nextBlinkAt: 2.8,
-      // Smooth behavioral blends
       walk: 0,
+      walkPhase: 0,
+      drag: 0,
       hop: 0,
       pout: 0,
       happy: 0,
-      specialBlend: 0, // 0 = Live2D rig, 1 = special full pose (read/sleep)
-      explodeBlend: 0, // 0 = normal, 1 = exploded Z layer view
+      specialBlend: 0,
+      explodeBlend: 0,
       lastPoseKey: 'read',
       lipPhase: 0,
       mouthOpenSmooth: 0,
@@ -396,8 +404,8 @@ export default function Live2DStage({
 
       const mesh = opts.hiMesh ? meshHi : meshLo;
       const explode = sim.explodeBlend;
-      const explodeX = explode * (spec.depthZ || 0) * 0.165;
-      const explodeY = explode * (spec.depthZ || 0) * -0.022;
+      const explodeX = explode * (spec.depthZ || 0) * 0.22;
+      const explodeY = explode * (spec.depthZ || 0) * -0.02;
 
       gl.useProgram(prog);
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
@@ -417,8 +425,9 @@ export default function Live2DStage({
       gl.uniform1f(u.uFlip, opts.flip ? -1.0 : 1.0);
       gl.uniform1f(u.uMirrorUv, opts.mirror ? 1.0 : 0.0);
       gl.uniform2f(u.uShift, (opts.dx || 0) + explodeX, (opts.dy || 0) + explodeY);
+      gl.uniform1f(u.uLocalRot, opts.localRot || 0);
       gl.uniform1f(u.uRot, opts.rot || 0);
-      gl.uniform2f(u.uPivot, opts.pivotX ?? 0.5, opts.pivotY ?? 0.352);
+      gl.uniform2f(u.uPivot, opts.pivotX ?? 0.5, opts.pivotY ?? 0.362);
       gl.uniform2f(u.uScale, opts.sx ?? 1.0, opts.sy ?? 1.0);
       const wv = opts.wave || [0, 0, 0, 0];
       gl.uniform4f(u.uWave, wv[0], wv[1], wv[2], wv[3]);
@@ -464,6 +473,7 @@ export default function Live2DStage({
         walking: w,
         faceLeft: fl,
         hopping: hp,
+        dragging: drg,
         speaking: spk,
         rigMode: rm,
         paramsOverride: ov,
@@ -481,18 +491,17 @@ export default function Live2DStage({
       const rawPtr = prevMode ? previewLookRef.current : lookTargetRef?.current || { x: 0, y: 0 };
       const tgtX = ov && typeof ov.headX === 'number' ? ov.headX : rawPtr.x;
       const tgtY = ov && typeof ov.headY === 'number' ? ov.headY : rawPtr.y;
-
       sim.lookX += (tgtX - sim.lookX) * Math.min(1, dt * 9.0);
       sim.lookY += (tgtY - sim.lookY) * Math.min(1, dt * 9.0);
 
-      // Organic micro-saccades when idle
+      // Micro-saccades
       if (t >= sim.nextSaccAt) {
-        sim.saccX = (Math.random() - 0.5) * 0.24;
-        sim.saccY = (Math.random() - 0.5) * 0.14;
+        sim.saccX = (Math.random() - 0.5) * 0.22;
+        sim.saccY = (Math.random() - 0.5) * 0.12;
         sim.nextSaccAt = t + 1.4 + Math.random() * 2.2;
       }
 
-      // ── Consume physics impulses (button whip or drag velocity) ──
+      // Physics impulses
       let extImpulse = impulseQueueRef.current;
       impulseQueueRef.current *= Math.max(0, 1 - dt * 10);
       if (Math.abs(impulseQueueRef.current) < 0.05) impulseQueueRef.current = 0;
@@ -502,42 +511,42 @@ export default function Live2DStage({
         if (Math.abs(dragImpulseRef.current) < 0.04) dragImpulseRef.current = 0;
       }
 
-      // ── 4-Node Cascading Travelling-Wave Spring Physics for Back Hair ──
-      const headMotion = sim.lookX * 0.9 + Math.sin(t * 1.15) * 0.08 + (w ? Math.sin(t * 8.5) * 0.45 : 0);
-      sim.hairV[0] += ((headMotion * -0.55 + extImpulse * 0.045) - sim.hair[0]) * 52.0 * dt - sim.hairV[0] * 6.0 * dt;
+      // ── Action Blends & Walk Stride Phase ──
+      sim.walk += ((w ? 1 : 0) - sim.walk) * Math.min(1, dt * 9.0);
+      sim.drag += ((drg ? 1 : 0) - sim.drag) * Math.min(1, dt * 12.0);
+      sim.hop += ((hp ? 1 : 0) - sim.hop) * Math.min(1, dt * 14.0);
+      sim.pout += ((m === 'pout' ? 1 : 0) - sim.pout) * Math.min(1, dt * 10.0);
+      sim.happy += ((m === 'happy' || m === 'headpat' ? 1 : 0) - sim.happy) * Math.min(1, dt * 8.0);
+      sim.walkPhase += dt * (sim.walk > 0.05 ? 7.8 : 0.0);
+
+      // ── 4-Node Cascading Hair Physics Chain ──
+      const headMotion = sim.lookX * 0.85 + Math.sin(t * 1.15) * 0.08 + Math.sin(sim.walkPhase) * 0.35 * sim.walk;
+      sim.hairV[0] += ((headMotion * -0.5 + extImpulse * 0.045) - sim.hair[0]) * 52.0 * dt - sim.hairV[0] * 6.0 * dt;
       sim.hair[0] += sim.hairV[0] * dt;
       for (let i = 1; i < 4; i++) {
-        const target = sim.hair[i - 1] * 1.16 + Math.sin(t * (2.2 + i * 0.45) + i * 0.9) * 0.055;
-        const k = 38.0 - i * 4.5;
-        const damp = 5.4 - i * 0.55;
-        sim.hairV[i] += (target - sim.hair[i]) * k * dt - sim.hairV[i] * damp * dt;
+        const target = sim.hair[i - 1] * 1.14 + Math.sin(t * (2.2 + i * 0.45) + i * 0.9) * 0.05;
+        sim.hairV[i] += (target - sim.hair[i]) * (38.0 - i * 4.5) * dt - sim.hairV[i] * (5.4 - i * 0.55) * dt;
         sim.hair[i] += sim.hairV[i] * dt;
       }
 
-      // Side locks spring pendulum (trailing head turn softly)
-      const lockTarget = -sim.lookX * 0.68 + extImpulse * 0.06;
+      const lockTarget = -sim.lookX * 0.58 + extImpulse * 0.055 + Math.sin(sim.walkPhase) * 0.2 * sim.walk;
       sim.lockLV += (lockTarget - sim.lockL) * 44.0 * dt - sim.lockLV * 5.2 * dt;
       sim.lockL += sim.lockLV * dt;
       sim.lockRV += (lockTarget - sim.lockR) * 38.0 * dt - sim.lockRV * 4.8 * dt;
       sim.lockR += sim.lockRV * dt;
 
-      // Ahoge bouncy cowlick spring
-      const ahogeTarget = -sim.lookX * 0.85 + Math.sin(t * 3.1) * 0.14 + extImpulse * 0.12 + (hp ? 0.65 : 0);
+      const ahogeTarget = -sim.lookX * 0.8 + Math.sin(t * 3.1) * 0.14 + extImpulse * 0.12 + (hp ? 0.65 : 0);
       sim.ahogeV += (ahogeTarget - sim.ahoge) * 58.0 * dt - sim.ahogeV * 4.2 * dt;
       sim.ahoge += sim.ahogeV * dt;
 
-      // ── Asymmetric Automatic Blinking ──
+      // ── Auto Blink ──
       if (ov && typeof ov.blink === 'number') {
         sim.blink = ov.blink;
       } else {
-        if (sim.blinkPhase === 'open' && t >= sim.nextBlinkAt) {
-          sim.blinkPhase = 'closing';
-        } else if (sim.blinkPhase === 'closing') {
+        if (sim.blinkPhase === 'open' && t >= sim.nextBlinkAt) sim.blinkPhase = 'closing';
+        else if (sim.blinkPhase === 'closing') {
           sim.blink += dt * 12.5;
-          if (sim.blink >= 1) {
-            sim.blink = 1;
-            sim.blinkPhase = 'opening';
-          }
+          if (sim.blink >= 1) { sim.blink = 1; sim.blinkPhase = 'opening'; }
         } else if (sim.blinkPhase === 'opening') {
           sim.blink -= dt * 6.5;
           if (sim.blink <= 0) {
@@ -548,25 +557,15 @@ export default function Live2DStage({
         }
       }
 
-      // ── Lip-sync animation ──
+      // ── Lip-Sync ──
       sim.lipPhase += dt * 11.5;
       let mouthTarget = 0;
-      if (ov && typeof ov.mouthOpen === 'number') {
-        mouthTarget = ov.mouthOpen;
-      } else if (spk && m !== 'sleep') {
+      if (ov && typeof ov.mouthOpen === 'number') mouthTarget = ov.mouthOpen;
+      else if (spk && m !== 'sleep') {
         mouthTarget = 0.25 + 0.75 * Math.abs(Math.sin(sim.lipPhase)) * (0.65 + 0.35 * Math.sin(sim.lipPhase * 0.43));
-      } else if (m === 'happy' || m === 'headpat') {
-        mouthTarget = 0.92;
-      }
+      } else if (m === 'happy' || m === 'headpat') mouthTarget = 0.92;
       sim.mouthOpenSmooth += (mouthTarget - sim.mouthOpenSmooth) * Math.min(1, dt * 16.0);
 
-      // ── Smooth action blends ──
-      sim.walk += ((w ? 1 : 0) - sim.walk) * Math.min(1, dt * 8.5);
-      sim.hop += ((hp ? 1 : 0) - sim.hop) * Math.min(1, dt * 14.0);
-      sim.pout += ((m === 'pout' ? 1 : 0) - sim.pout) * Math.min(1, dt * 10.0);
-      sim.happy += ((m === 'happy' || m === 'headpat' ? 1 : 0) - sim.happy) * Math.min(1, dt * 8.0);
-
-      // Clear & blend state
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND);
@@ -575,7 +574,7 @@ export default function Live2DStage({
       const canvasAspect = canvas.width / Math.max(1, canvas.height);
       const wireMode = rm === 'wireframe';
 
-      // ── Non-overlapping dip-switch between Special Pose (read/sleep) and Standing Live2D Rig ──
+      // ── Non-overlapping dip-switch for Special Full-Body Poses (read / sleep) ──
       if (sim.specialBlend >= 0.5) {
         const poseAlpha = Math.min(1.0, (sim.specialBlend - 0.5) * 2.0);
         const poseUrl = rig.specialPoses?.[sim.lastPoseKey] || resolveSpriteSrc(oId, sim.lastPoseKey);
@@ -608,7 +607,7 @@ export default function Live2DStage({
         return;
       }
 
-      // ── Render True Multi-Layer Live2D Rig ──
+      // ── Articulated Full-Body Multi-Layer Live2D Rig ──
       const rigAlpha = Math.min(1.0, (0.5 - sim.specialBlend) * 2.0);
       if (rigAlpha <= 0.02) return;
 
@@ -620,40 +619,52 @@ export default function Live2DStage({
       else sxFit = margin * (logicalAspect / canvasAspect);
 
       const L = rig.layers;
-      const bodySrc = rig.outfits?.[oId] || L.body.src;
+      const br = rig.bodyRect || { cx: 0.5, cy: 0.646, w: 0.68, h: 0.64 };
+      const parts = rig.outfitParts?.[oId] || null;
+      const bp = rig.bodyPivots?.[oId] || {
+        armL: { x: 0.364, y: 0.40 },
+        armR: { x: 0.636, y: 0.40 },
+        legL: { x: 0.435, y: 0.64 },
+        legR: { x: 0.565, y: 0.64 },
+      };
+
       const breath = Math.sin(t * 2.25);
-      const bobY =
-        -sim.hop * 0.055 +
-        Math.sin(t * 2.25) * 0.0055 -
-        sim.happy * Math.abs(Math.sin(t * 5.2)) * 0.009;
+      const walkBounce = -Math.abs(Math.sin(sim.walkPhase)) * 0.020 * sim.walk;
+      const idleBob = Math.sin(t * 2.25) * 0.004;
+      const bodyBobY = -sim.hop * 0.055 + walkBounce + idleBob - sim.happy * Math.abs(Math.sin(t * 5.2)) * 0.009;
+      const headBobY = bodyBobY + breath * -0.0025;
+
       const lx = sim.lookX * (fl ? -1 : 1);
       const ly = sim.lookY;
+      const torsoSway = Math.sin(sim.walkPhase) * 0.032 * sim.walk - lx * 0.014;
       const headRot =
-        -lx * 0.058 +
-        Math.sin(t * 1.35) * 0.016 +
-        sim.pout * Math.sin(t * 28.0) * 0.032 +
-        (m === 'headpat' ? Math.sin(t * 5.8) * 0.045 : 0);
+        -lx * 0.052 +
+        Math.sin(t * 1.35) * 0.014 +
+        sim.pout * Math.sin(t * 28.0) * 0.028 +
+        (m === 'headpat' ? Math.sin(t * 5.8) * 0.042 : 0) +
+        Math.sin(sim.walkPhase) * 0.025 * sim.walk;
       const pivX = rig.headPivot.x;
       const pivY = rig.headPivot.y;
       const blush = Math.min(1, sim.happy * 0.85 + sim.pout * 0.55);
 
-      const parX = (z) => lx * z * 0.038;
-      const parY = (z) => ly * z * 0.022;
+      // Cohesive Live2D Cubism parallax (never tears layers apart at Head X = ±1!)
+      const parX = (z) => lx * z * 0.032;
+      const parY = (z) => ly * z * 0.018;
 
       const commonOpts = (z, extra = {}) => ({
         alpha: rigAlpha,
         flip: fl,
         dx: parX(z),
-        dy: parY(z) + breath * -0.004 * (z > 0.1 ? 1.0 : 0.4),
-        rot: z > -0.2 ? headRot * (z < 0.0 ? 0.25 : 1.0) : headRot * 0.45,
+        dy: parY(z),
+        rot: z > -0.15 ? headRot : headRot * 0.45,
         pivotX: pivX,
         pivotY: pivY,
-        bobY,
+        bobY: headBobY,
         time: t,
         ...extra,
       });
 
-      // 1. Back hair (behind body & head, negative Z parallax + 4-node S-wave chain!)
+      // 1. Back hair (behind body & head, 4-node S-wave chain)
       drawLayer(
         L.back_hair,
         L.back_hair.src,
@@ -668,31 +679,194 @@ export default function Live2DStage({
         wireMode,
       );
 
-      // 2. Headless Outfit Body (independent breathing + hip sway)
+      // 2. Articulated Body (Leg L, Leg R, Arm L, Arm R, Torso)
+      if (parts) {
+        const s = Math.sin(sim.walkPhase);
+        const legLiftL = Math.max(0, Math.cos(sim.walkPhase)) * 0.022 * sim.walk;
+        const legLiftR = Math.max(0, Math.cos(sim.walkPhase + Math.PI)) * 0.022 * sim.walk;
+
+        // Bipedal front-facing stride (mild natural ±0.16 rad + foot lift squash, zero jumping-jack split!)
+        const dragKick = Math.sin(t * 11.5) * 0.18 * sim.drag;
+        const legLRot = s * 0.15 * sim.walk + dragKick;
+        const legRRot = -s * 0.15 * sim.walk - dragKick;
+
+        // Counter-phase arm swing on walk, playful raised arms on drag, cheerful waving right arm on happy/headpat!
+        const idleArm = Math.sin(t * 2.25) * 0.032;
+        const walkArmL = Math.max(-0.10, s * 0.34) * sim.walk;
+        const walkArmR = Math.min(0.10, s * 0.34) * sim.walk;
+        const happyWaveR = sim.happy * (-0.82 + Math.sin(t * 9.5) * 0.26);
+        const happyLiftL = sim.happy * 0.16;
+        const poutFlare = sim.pout * 0.14;
+        const dragArm = sim.drag * 0.44;
+
+        const armLRot = idleArm + walkArmL + happyLiftL + poutFlare + dragArm;
+        const armRRot = -idleArm + walkArmR + happyWaveR - poutFlare - dragArm;
+
+        const bodyRect = { cx: br.cx, cy: br.cy, w: br.w, h: br.h, depthZ: -0.06 };
+        const legSpec = { cx: br.cx, cy: br.cy, w: br.w, h: br.h, depthZ: -0.10 };
+        const armSpec = { cx: br.cx, cy: br.cy, w: br.w, h: br.h, depthZ: -0.08 };
+
+        // Left Leg
+        drawLayer(
+          legSpec,
+          parts.leg_l,
+          {
+            alpha: rigAlpha,
+            flip: fl,
+            dx: lx * -0.004,
+            dy: -legLiftL,
+            sy: 1.0 - legLiftL * 1.4 - sim.hop * 0.04,
+            rot: legLRot,
+            pivotX: bp.legL.x,
+            pivotY: bp.legL.y,
+            bobY: bodyBobY * 0.5,
+            time: t,
+            hiMesh: false,
+            wireColor: [0.45, 0.78, 0.96],
+          },
+          sxFit,
+          syFit,
+          wireMode,
+        );
+
+        // Right Leg
+        drawLayer(
+          legSpec,
+          parts.leg_r,
+          {
+            alpha: rigAlpha,
+            flip: fl,
+            dx: lx * -0.004,
+            dy: -legLiftR,
+            sy: 1.0 - legLiftR * 1.4 - sim.hop * 0.04,
+            rot: legRRot,
+            pivotX: bp.legR.x,
+            pivotY: bp.legR.y,
+            bobY: bodyBobY * 0.5,
+            time: t,
+            hiMesh: false,
+            wireColor: [0.45, 0.78, 0.96],
+          },
+          sxFit,
+          syFit,
+          wireMode,
+        );
+
+        // Left Arm (behind torso shoulder cap!)
+        drawLayer(
+          armSpec,
+          parts.arm_l,
+          {
+            alpha: rigAlpha,
+            flip: fl,
+            dx: lx * -0.004,
+            dy: 0,
+            rot: armLRot + torsoSway * 0.6,
+            pivotX: bp.armL.x,
+            pivotY: bp.armL.y,
+            bobY: bodyBobY,
+            time: t,
+            hiMesh: false,
+            wireColor: [0.96, 0.64, 0.78],
+          },
+          sxFit,
+          syFit,
+          wireMode,
+        );
+
+        // Right Arm (behind torso shoulder cap!)
+        drawLayer(
+          armSpec,
+          parts.arm_r,
+          {
+            alpha: rigAlpha,
+            flip: fl,
+            dx: lx * -0.004,
+            dy: 0,
+            rot: armRRot + torsoSway * 0.6,
+            pivotX: bp.armR.x,
+            pivotY: bp.armR.y,
+            bobY: bodyBobY,
+            time: t,
+            hiMesh: false,
+            wireColor: [0.96, 0.64, 0.78],
+          },
+          sxFit,
+          syFit,
+          wireMode,
+        );
+
+        // Torso (neck collar + chest + skirt/shorts)
+        drawLayer(
+          bodyRect,
+          parts.torso,
+          {
+            alpha: rigAlpha,
+            flip: fl,
+            dx: lx * -0.004,
+            dy: 0,
+            rot: torsoSway,
+            pivotX: 0.5,
+            pivotY: 0.72,
+            breathe: breath,
+            breatheAmt: 0.95,
+            bobY: bodyBobY,
+            time: t,
+            hiMesh: true,
+            wireColor: [0.52, 0.86, 0.82],
+          },
+          sxFit,
+          syFit,
+          wireMode,
+        );
+      } else {
+        drawLayer(
+          L.body,
+          rig.outfits?.[oId] || L.body.src,
+          {
+            alpha: rigAlpha,
+            flip: fl,
+            breathe: breath,
+            breatheAmt: 0.95,
+            bobY: bodyBobY,
+            time: t,
+            hiMesh: true,
+          },
+          sxFit,
+          syFit,
+          wireMode,
+        );
+      }
+
+      // 3. Side locks (behind head_base, over shoulders!)
       drawLayer(
-        L.body,
-        bodySrc,
-        {
-          alpha: rigAlpha,
-          flip: fl,
-          dx: lx * -0.005,
-          dy: 0,
-          rot: -lx * 0.012,
-          pivotX: 0.5,
-          pivotY: 0.92,
-          breathe: breath,
-          breatheAmt: 0.95,
-          bobY: bobY * 0.55,
-          time: t,
+        L.side_lock_l,
+        L.side_lock_l.src,
+        commonOpts(L.side_lock_l.depthZ, {
           hiMesh: true,
-          wireColor: [0.52, 0.86, 0.82],
-        },
+          wave: [0, sim.lockL * 0.4, sim.lockL * 0.8, sim.lockL * 1.15],
+          waveAmt: 0.14,
+          wireColor: [0.68, 0.56, 0.96],
+        }),
+        sxFit,
+        syFit,
+        wireMode,
+      );
+      drawLayer(
+        L.side_lock_r,
+        L.side_lock_r.src,
+        commonOpts(L.side_lock_r.depthZ, {
+          hiMesh: true,
+          wave: [0, sim.lockR * 0.4, sim.lockR * 0.8, sim.lockR * 1.15],
+          waveAmt: 0.14,
+          wireColor: [0.68, 0.56, 0.96],
+        }),
         sxFit,
         syFit,
         wireMode,
       );
 
-      // 3. Clean Blank Head Base (neck-pivoted sphere with rosy blush)
+      // 4. Clean Blank Head Base (sits seamlessly in collar!)
       drawLayer(
         L.head_base,
         L.head_base.src,
@@ -702,15 +876,14 @@ export default function Live2DStage({
         wireMode,
       );
 
-      // 4. Eyes (real auto-blink squash, binocular iris tracking + micro-saccades, happy/wink/sleep lids)
+      // 5. Eyes (ALL locked at depthZ=0.42 so lashes NEVER detach from sclera!)
       const isHappyEyes = m === 'happy' || m === 'headpat';
       const isWink = m === 'wink';
       const openScaleL = isHappyEyes || isWink ? 0 : Math.max(0.05, 1.0 - sim.blink);
       const openScaleR = isHappyEyes ? 0 : Math.max(0.05, 1.0 - sim.blink);
-      const irisOffX = Math.max(-0.012, Math.min(0.012, (lx + sim.saccX) * 0.012));
-      const irisOffY = Math.max(-0.007, Math.min(0.007, (ly + sim.saccY) * 0.007));
+      const irisOffX = Math.max(-0.008, Math.min(0.008, (lx + sim.saccX) * 0.008));
+      const irisOffY = Math.max(-0.0045, Math.min(0.0045, (ly + sim.saccY) * 0.0045));
 
-      // Left Eye
       if (isHappyEyes || isWink) {
         drawLayer(L.eyelid_happy, L.eyelid_happy.src, commonOpts(L.eyelid_happy.depthZ), sxFit, syFit, wireMode);
       } else if (sim.blink > 0.86) {
@@ -732,7 +905,6 @@ export default function Live2DStage({
         drawLayer(L.lashes_l, L.lashes_l.src, commonOpts(L.lashes_l.depthZ, { sy: Math.max(0.28, openScaleL) }), sxFit, syFit, wireMode);
       }
 
-      // Right Eye
       if (isHappyEyes) {
         drawLayer(
           { ...L.eyelid_happy, cx: 0.578 },
@@ -768,13 +940,13 @@ export default function Live2DStage({
         drawLayer(L.lashes_r, L.lashes_r.src, commonOpts(L.lashes_r.depthZ, { sy: Math.max(0.28, openScaleR) }), sxFit, syFit, wireMode);
       }
 
-      // 5. Eyebrows (lift on happy/wink, furrow inward on tsundere pout!)
-      const browDy = -sim.happy * 0.008 + sim.pout * 0.007 - ly * 0.004;
-      const browRot = sim.pout * 0.22;
+      // 6. Eyebrows (exact uLocalRot around EACH brow's own center!)
+      const browDy = -sim.happy * 0.007 + sim.pout * 0.007 - ly * 0.003;
+      const browLocalRot = sim.pout * 0.22;
       drawLayer(
         L.brow_l,
         L.brow_l.src,
-        commonOpts(L.brow_l.depthZ, { dy: parY(L.brow_l.depthZ) + browDy, rot: headRot + browRot }),
+        commonOpts(L.brow_l.depthZ, { dy: parY(L.brow_l.depthZ) + browDy, localRot: browLocalRot }),
         sxFit,
         syFit,
         wireMode,
@@ -782,13 +954,13 @@ export default function Live2DStage({
       drawLayer(
         L.brow_r,
         L.brow_r.src,
-        commonOpts(L.brow_r.depthZ, { dy: parY(L.brow_r.depthZ) + browDy, rot: headRot - browRot }),
+        commonOpts(L.brow_r.depthZ, { dy: parY(L.brow_r.depthZ) + browDy, localRot: -browLocalRot }),
         sxFit,
         syFit,
         wireMode,
       );
 
-      // 6. Mouth (real-time talking lip-sync A / O / smile, or tsundere pout!)
+      // 7. Mouth (lip-sync A / O / smile / pout)
       if (m === 'pout' && sim.mouthOpenSmooth < 0.25) {
         drawLayer(L.mouth_pout, L.mouth_pout.src, commonOpts(L.mouth_pout.depthZ), sxFit, syFit, wireMode);
       } else if (sim.mouthOpenSmooth > 0.56) {
@@ -813,42 +985,14 @@ export default function Live2DStage({
         drawLayer(L.mouth_smile, L.mouth_smile.src, commonOpts(L.mouth_smile.depthZ), sxFit, syFit, wireMode);
       }
 
-      // 7. Side locks (tucked tightly directly BEHIND bangs so roots never float!)
-      drawLayer(
-        L.side_lock_l,
-        L.side_lock_l.src,
-        commonOpts(L.side_lock_l.depthZ, {
-          hiMesh: true,
-          wave: [0, sim.lockL * 0.4, sim.lockL * 0.85, sim.lockL * 1.25],
-          waveAmt: 0.14,
-          wireColor: [0.68, 0.56, 0.96],
-        }),
-        sxFit,
-        syFit,
-        wireMode,
-      );
-      drawLayer(
-        L.side_lock_r,
-        L.side_lock_r.src,
-        commonOpts(L.side_lock_r.depthZ, {
-          hiMesh: true,
-          wave: [0, sim.lockR * 0.4, sim.lockR * 0.85, sim.lockR * 1.25],
-          waveAmt: 0.14,
-          wireColor: [0.68, 0.56, 0.96],
-        }),
-        sxFit,
-        syFit,
-        wireMode,
-      );
-
-      // 8. Front bangs + mint star hairpin (strongest foreground depth parallax!)
+      // 8. Front bangs + mint star hairpin
       drawLayer(
         L.bangs,
         L.bangs.src,
         commonOpts(L.bangs.depthZ, {
           hiMesh: true,
-          wave: [0, sim.hair[0] * 0.18, sim.hair[1] * 0.34, sim.hair[2] * 0.48],
-          waveAmt: 0.055,
+          wave: [0, sim.hair[0] * 0.16, sim.hair[1] * 0.30, sim.hair[2] * 0.44],
+          waveAmt: 0.052,
           wireColor: [0.46, 0.96, 0.84],
         }),
         sxFit,
@@ -862,9 +1006,7 @@ export default function Live2DStage({
         L.ahoge.src,
         commonOpts(L.ahoge.depthZ, {
           hiMesh: true,
-          rot: headRot + sim.ahoge * 0.28,
-          pivotX: L.ahoge.cx,
-          pivotY: L.ahoge.cy + L.ahoge.h * 0.42,
+          localRot: sim.ahoge * 0.26,
           wireColor: [0.98, 0.84, 0.46],
         }),
         sxFit,

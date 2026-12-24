@@ -6,9 +6,9 @@
  * - Cache-first for hashed /assets/*, /hekomi-chan/* sprites, and cover images
  */
 
-const SHELL_CACHE = 'hekomi-shell-v5';
-const API_CACHE = 'hekomi-api-v5';
-const MEDIA_CACHE = 'hekomi-media-v5';
+const SHELL_CACHE = 'hekomi-shell-v6';
+const API_CACHE = 'hekomi-api-v6';
+const MEDIA_CACHE = 'hekomi-media-v6';
 const VALID_CACHES = new Set([SHELL_CACHE, API_CACHE, MEDIA_CACHE]);
 
 const PRECACHE_URLS = [
@@ -50,11 +50,14 @@ const OFFLINE_PACK_URLS = [
   '/hekomi-chan/live2d/mouth-open-a.webp',
   '/hekomi-chan/live2d/mouth-open-o.webp',
   '/hekomi-chan/live2d/mouth-pout.webp',
-  '/hekomi-chan/live2d/body-hoodie.webp',
-  '/hekomi-chan/live2d/body-school.webp',
-  '/hekomi-chan/live2d/body-date.webp',
-  '/hekomi-chan/live2d/body-cyber.webp',
-  '/hekomi-chan/live2d/body-pajama.webp',
+  ...['hoodie', 'school', 'date', 'cyber', 'pajama'].flatMap((oid) => [
+    `/hekomi-chan/live2d/body-${oid}.webp`,
+    `/hekomi-chan/live2d/body-${oid}-torso.webp`,
+    `/hekomi-chan/live2d/body-${oid}-arm-l.webp`,
+    `/hekomi-chan/live2d/body-${oid}-arm-r.webp`,
+    `/hekomi-chan/live2d/body-${oid}-leg-l.webp`,
+    `/hekomi-chan/live2d/body-${oid}-leg-r.webp`,
+  ]),
   '/hekomi-chan/read.webp',
   '/hekomi-chan/sprites/sleep-pajama.webp',
 ];

@@ -82,6 +82,13 @@ export const LIVE2D_ASSET_URLS = [
   '/hekomi-chan/live2d/body-date.webp',
   '/hekomi-chan/live2d/body-cyber.webp',
   '/hekomi-chan/live2d/body-pajama.webp',
+  ...['hoodie', 'school', 'date', 'cyber', 'pajama'].flatMap((oid) => [
+    `/hekomi-chan/live2d/body-${oid}-torso.webp`,
+    `/hekomi-chan/live2d/body-${oid}-arm-l.webp`,
+    `/hekomi-chan/live2d/body-${oid}-arm-r.webp`,
+    `/hekomi-chan/live2d/body-${oid}-leg-l.webp`,
+    `/hekomi-chan/live2d/body-${oid}-leg-r.webp`,
+  ]),
 ];
 
 export const SPRITE_GALLERY = [

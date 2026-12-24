@@ -550,6 +550,7 @@ export default function HekomiChan() {
               walking={walking}
               faceLeft={faceLeft}
               hopping={hopping}
+              dragging={dragging}
               speaking={speech.visible}
               rigMode={prefs.rigMode}
               lookTargetRef={lookTargetRef}
